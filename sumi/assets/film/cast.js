@@ -48,10 +48,10 @@
     if (q.style === "bob") ink(blob(76, 36, 50, 44, 9, 14), C.tomato, { grain: .2 });
   }
   /* round portrait for the plan */
-  function portrait(id, r) {
+  function portrait(id, r, b = 0) {
     const bg = { leo: C.butter, ava: C.sky, mia: C.butter }[id], ctx = K.ctx();
     const p = blob(0, 0, r, r, id.length + id.charCodeAt(0), 20, .025); ink(p, bg);
-    ctx.save(); ctx.clip(p); at(-r * .08, r * .16, 0, r / 560, r / 560, () => person(id)); ctx.restore();
+    ctx.save(); ctx.clip(p); at(-r * .08, r * .16, 0, r / 560, r / 560, () => person(id, 0, b)); ctx.restore();
   }
 
   /* four source pictures, 300 x 360. A file in assets/photos/N.jpg replaces the drawing. */

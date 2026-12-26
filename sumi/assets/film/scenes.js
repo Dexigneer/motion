@@ -17,6 +17,8 @@
   const blink = (t, ...at_) => Math.max(0, ...at_.map(x => 1 - Math.abs(t - x) / .075));
 
   /* ---------- 1 + 2: Great meeting. So, who does what? ---------- */
+  /* the camera is never quite still: a slow lean towards whatever is being read */
+  const lean = (k, y = 540) => { const x = K.ctx(); x.translate(cx, y); x.scale(k, k); x.translate(-cx, -y); };
   const mouthL = [474, 706], mouthR = [1446, 706];
   function tangle(t, grow) {
     const o = [], n = 640, sp = t * .5;
@@ -30,6 +32,7 @@
   const ASKP = ASK.map(p => [1566 + p[0] * 1.04, 516 + p[1] * 1.04]);
   function open(t) {
     const go = P(t, T.ask, T.ask + .72, "io5"), away = P(t, T.ask - .06, T.ask + .5, "in3");
+    lean(1 + .035 * P(t, T.ask + .5, T.drop + .1, "lin") * (1 - P(t, T.drop + .1, T.drop + .56, "io2")));
     fillAll(C.butter, 1);
     /* pink paper opens behind the knot */
     if (t > T.ask - .1) ink(blob(cx, 480, 1350 * P(t, T.ask - .1, T.ask + .62, "io3"), 1200 * P(t, T.ask - .1, T.ask + .62, "io3"), 4, 30, .03), C.pink);
@@ -83,7 +86,7 @@
 
   /* ---------- 3: s, u, m, i ---------- */
   function word(t) {
-    fillAll(C.ink, 2);
+    fillAll(C.ink, 2); lean(1 + .045 * P(t, 1.2, 3.2, "lin"));
     const S = 620, str = "sumi", cols = [C.butter, C.pink, C.tomato, C.sky], tr = -14, w = measure(str, S, "B", tr);
     const xs = []; for (let i = 0; i < 4; i++) { const g = window.GLYPHS.B.g[str[i]][0] * S / 1000; xs.push(cx - w / 2 + measure(str.slice(0, i + 1), S, "B", tr) - g / 2); }
     const spin = Ez.io2(clamp((t - .02) / 1.75)) * TAU * 1.75 - 2.2;
@@ -103,7 +106,7 @@
     const i = Math.min(5, Math.floor(t / REMIX)), l = t - i * REMIX, z = 1 + .05 * Ez.out3(clamp(l / REMIX));
     const s = 2.05, M = mk(s, 20), r = [-.05, .04, -.02, .05, -.04, 0][i];
     fillAll([C.tomato, C.pink, C.butter, C.green, C.paper, C.sky][i], 10 + i);
-    at(cx, 540, r, i === 5 ? 1 : z, i === 5 ? 1 : z, () => {
+    at(cx, 540, r, i === 5 ? 1.06 - .06 * Ez.sine(l / REMIX) : z, i === 5 ? 1.06 - .06 * Ez.sine(l / REMIX) : z, () => {
       if (i === 0) line(M, 132, C.ink, { gap: C.tomato, gapW: 26, wob: .13, freq: 7, dry: C.tomato, dryEnd: 1 });
       if (i === 1) [[232, C.green], [172, C.butter], [112, C.tomato], [50, C.paper]].forEach(([w, c]) => line(M, w, c, { wob: .05, freq: 6 }));
       if (i === 2) { const B = resample(M, 34); B.forEach((p, k) => { const q = 40 + 22 * Math.sin(k * .55 - l * 9); ink(blob(p[0], p[1], q, q, k, 13, .05), k % 3 === 1 ? C.tomato : k % 3 === 2 ? C.green : C.ink, { sh: 7 }); }); }
@@ -200,8 +203,8 @@
   const SNA = resample(partial(SN3, A3, 1), 620);
   function plan(t, o = {}) {
     /* t: seconds since the sheet lands. o.four: 0..1 fourth row, o.tick: seconds since ticks begin */
-    fillAll(C.green, 20);
-    const drop = o.four !== undefined ? 1 : Ez.spring(clamp((t - .42) / .8)), four = o.four || 0, hh = mix(3 * RH + 262, 4 * RH + 262, four), dy = mix(130, 66, four);
+    fillAll(C.green, 20); if (o.four === undefined) lean(1 + .05 * P(t, 1.3, 4.6, "sine")); else lean(1 + .03 * P(o.row4, .1, 1.7, "sine"));
+    const drop = o.four !== undefined ? 1 : Ez.back(clamp((t - .42) / .6)) * .5 + Ez.out4(clamp((t - .42) / .6)) * .5, four = o.four || 0, hh = mix(3 * RH + 262, 4 * RH + 262, four), dy = mix(130, 66, four);
     const y = dy - (1 - drop) * 0;
     at(cx, 540 + (o.y || 0), -.008, 1, 1, () => {
       const ctx = K.ctx(); ctx.translate(-cx, -540 + y);
@@ -213,11 +216,11 @@
         const pts = lerpPts(K0, SNA, u => Ez.io3(clamp((t - .62 - u * .5) / .82)));
         line(pts, 20, C.ink, { wf: u => mix(20, 9, clamp((t - .62 - u * .5) / .82)), wob: .22, freq: 34, gap: t < .7 ? (t < .3 ? C.green : null) : null, gapW: 9 });
       }
-      else line(partial(SN4, A4, mix(A4 + (1 - A4) * .8, 1, four)), 9, C.ink, { wob: .25, freq: 44, u0: A4, u1: 1 });
+      else line(partial(SN4, A4, mix(A4 + (1 - A4) * .8, 1, Ez.io2(clamp((four - .55) / .45)))), 9, C.ink, { wob: .25, freq: 44, u0: A4, u1: 1 });
       ROWS.forEach((r, k) => {
         const t0 = o.four === undefined ? 1.4 + k * .2 : -9, yy = R0 + RH * (k + .5), q = o.four !== undefined ? 1 : Ez.spring(clamp((t - t0) / .6)); if (k === 3 && (o.row4 === undefined || o.row4 <= 0)) return;
         const z = k === 3 ? Ez.spring(clamp(o.row4 / .6)) : q, tt = k === 3 ? o.row4 : t - t0; if (z <= 0) return;
-        at(PX + 128, yy, (1 - z) * -.8, z, z, () => portrait(r[0], 50));
+        at(PX + 128, yy, (1 - z) * -.8, z, z, () => portrait(r[0], 50, o.four === undefined ? blink(t, 2.75 + k * .32, 3.75 - k * .12) : blink(o.row4, .5 + k * .2)));
         text(r[1], PX + 212, yy + 20, 58, C.ink, { f: rise(tt, 0, .03, 58) });
         if (k < 3) text(r[2], STRIP.x, yy + 20, STRIP.s, C.ink, { w: "M", f: rise(tt, .05, .012, 58) });
         text(r[3], PX + PW - 190, yy + 20, 58, C.ink, { align: "r", f: rise(tt, .12, .03, 58) });
@@ -236,7 +239,7 @@
   /* ---------- 7: Missed something? ---------- */
   const SAY = "Oh! Invite the Acme team";
   function missed(t) { /* background + wheel */
-    fillAll(C.tomato, 24);
+    fillAll(C.tomato, 24); lean(1 + .02 * P(t, 1.9, 2.95, "lin"));
     const S = 188, turn = Ez.io3(clamp((t - .05) / 1.6)), away = P(t, 1.62, 2.1, "in3");
     text("Missed something?", cx, 262, S, C.paper, { align: "c", f: rise(t, .22, .022, S, {}) });
     const ang = mix(1.5, 0, turn), Rw = 1240, oy = 700 + Rw;
@@ -251,7 +254,8 @@
   const ST = { x: 440, y: 680, s: 94, h: 172 }, OHW = measure("Oh! ", ST.s), REST = measure("Invite the Acme team", ST.s);
   function strip(t) { /* the sentence itself: pulled out of the call, trimmed, pasted into the plan */
     const pull = P(t, 1.78, 2.34, "out4"); if (pull <= 0) return;
-    const ctx = K.ctx(), L = OHW + REST + 90, w = L * pull, x0 = ST.x + 34, snip = 2.86, cutX = OHW + 32;
+    const ctx = K.ctx(), fz = 1 - P(t, 2.86, 3.4, "io2"); lean(1 + .02 * P(t, 1.9, 2.95, "lin") * fz + .03 * P(t, 2.75 + .78 + .1, 2.75 + .78 + 1.7, "sine"));
+    const L = OHW + REST + 90, w = L * pull, x0 = ST.x + 34, snip = 2.86, cutX = OHW + 32;
     const sn = t - snip, fly = clamp((t - snip - .16) / .62), u = Ez.io3(fly);
     const piece = (a, b, seed) => rect(a, -ST.h / 2, b - a, ST.h, seed, 4);
     const content = () => { text(SAY, 44, ST.s * .36, ST.s, C.ink, {}); };
@@ -270,7 +274,7 @@
   const SA = fit("Less recap."), SB = fit("More done.");
   function slogan(t) {
     fillAll(C.butter, 1);
-    const inn = Ez.spring(clamp(t / .6)), push = Ez.spring(clamp((t - .72) / .85)), col = P(t, 1.62, T.end - T.slogan, "in5");
+    lean(1 + .02 * P(t, .2, 1.5, "lin") * (1 - P(t, 1.5, 1.85, "io2"))); const inn = Ez.spring(clamp(t / .6)), push = Ez.spring(clamp((t - .72) / .85)), col = P(t, 1.62, T.end - T.slogan, "in5");
     /* "Less recap." starts as the whole poster and is pressed flat by what comes next */
     const top = 64, bot = H - 64, split = mix(bot, 214, push), y = 706;
     const band = (s, S, a, b, color, desc, st) => {
@@ -314,18 +318,18 @@
     if (t < T.miss) return plan(t - T.plan);
     if (t < T.paste) {
       const u = P(t, T.miss, T.miss + .62, "io5");
-      if (u < 1) { plan(9, { y: -u * 1180 }); }
+      if (u < 1) { ctx.save(); plan(9, { y: -u * 1180 }); ctx.restore(); }
       ctx.save(); ctx.translate(0, (1 - u) * 1130); const p = poly([[-40, -14], [380, 6], [800, -10], [1300, 10], [1960, -12], [1960, 1200], [-40, 1200]]); if (u < 1) ctx.clip(p); missed(t - T.miss - .3); ctx.restore();
       return strip(t - T.miss - .3);
     }
     const pt = t - T.paste;
     if (t < T.slogan) {
       const u = P(t, T.paste, T.paste + .6, "io5"), four = P(t, T.paste + .3, T.paste + .72, "io3");
-      plan(9, { y: -(1 - u) * 1180, four, row4: t - T.paste - .78, tick: t - T.paste - 1.18 });
+      ctx.save(); plan(9, { y: -(1 - u) * 1180, four, row4: t - T.paste - .78, tick: t - T.paste - 1.18 }); ctx.restore();
       if (u < 1) { ctx.save(); ctx.translate(0, u * 1130); const p = poly([[-40, -14], [380, 6], [800, -10], [1300, 10], [1960, -12], [1960, 1200], [-40, 1200]]); ctx.clip(p); missed(t - T.miss - .3); ctx.restore(); }
-      strip(t - T.miss - .3);
+      ctx.save(); strip(t - T.miss - .3); ctx.restore();
       /* the last tick keeps growing until it is the next page */
-      const g = P(t, T.slogan - .46, T.slogan, "in3"); if (g > 0) { const y = row4y(), x = PX + PW - 112, r = mix(42, 2100, g); ink(blob(x, y, r, r, 6, 26, .03), C.butter); }
+      const g = P(t, T.slogan - .46, T.slogan, "in3"); if (g > 0) { const y = 540 + (row4y() - 540) * 1.03, x = cx + (PX + PW - 112 - cx) * 1.03, r = mix(42, 2100, g); ink(blob(x, y, r, r, 6, 26, .03), C.butter); }
       return;
     }
     if (t < T.end) return slogan(t - T.slogan);
