@@ -9,11 +9,5 @@
   "media": {
     "autoProxy": true
   },
-  "registryItems": [
-    {
-      "name": "motion-blur",
-      "type": "hyperframes:component",
-      "target": "compositions/components/motion-blur.html"
-    }
-  ]
+  "registryItems": []
 }
