@@ -1,7 +1,7 @@
-"""Synthesize the temporary SFX set + a 128 BPM temp beat for the FLINT promo.
+"""Synthesize the SFX samples for the FLINT promo (tools/make_mix.py places them).
 
 Deterministic and license-free. Usage: python3 tools/make_audio.py
-Writes assets/sfx/*.wav and assets/music/temp_beat.wav. Swap any file 1:1 later.
+Writes assets/sfx/*.wav. Swap any file 1:1 later.
 """
 import os, wave
 import numpy as np
@@ -160,73 +160,4 @@ save("zap", mix(tone(.35, 2400, 200, "sq") * env(n_(.35), .001, .12) * .4, click
 save("tiktok", mix(click(.04, 3000, 9000, .006), np.pad(click(.04, 1500, 5000, .006), (n_(.17), 0))), 0.45)
 save("cascade", mix(*[np.pad(click(.03, 2500, 9000, .004) * (1 - i / 26), (n_(i * .012), 0)) for i in range(26)]), 0.5)
 
-# --- Temp music: 128 BPM, 24 s -------------------------------------------------
-BPM = 128
-B = 60 / BPM
-DUR = 24.5
-song = np.zeros(n_(DUR))
-
-
-def put(sig, at, g=1.0):
-    st = n_(at)
-    if st >= len(song):
-        return
-    e = min(len(song), st + len(sig))
-    song[st:e] += sig[: e - st] * g
-
-
-kick = tone(.35, 150, 42) * env(n_(.35), .001, .16) + 0.25 * click(.35, 1000, 5000, .004)
-clap = mix(*[np.pad(band(noise(.18), 900, 6000) * env(n_(.18), .001, .05), (n_(k * .011), 0)) for k in range(3)])
-hat = band(noise(.05), 7000, 16000) * env(n_(.05), .0005, .015)
-ohat = band(noise(.18), 6000, 16000) * env(n_(.18), .001, .07)
-root = [55.0, 55.0, 65.4, 49.0]  # A1, A1, C2, G1 per bar
-
-
-def bass(f, d):
-    s = tone(d, f, kind="saw") * 0.6 + tone(d, f * 2, kind="sq") * 0.15 + tone(d, f / 2) * 0.6
-    return band(s, 30, 900) * env(n_(d), .004, d * .8, 2.5)
-
-
-def stab(f, d=0.22):
-    s = sum(tone(d, f * r, kind="saw") for r in (1, 1.189, 1.498, 2))
-    return band(s, 200, 4000) * env(n_(d), .002, .12)
-
-
-DROP = 8 * B          # 3.75
-BREAK = 34 * B        # 15.94
-END = 44 * B          # 20.625
-nbeats = int(DUR / B)
-for b in range(nbeats):
-    at = b * B
-    if at >= END + 0.01:
-        break
-    in_break = BREAK - 0.01 <= at < BREAK + B - 0.01
-    if in_break:
-        continue
-    put(kick, at, 1.0 if at >= DROP else 0.8)
-    put(hat, at + B / 2, 0.35)
-    if at >= DROP:
-        if b % 2 == 1:
-            put(clap, at, 0.55)
-        put(hat, at + B / 4, 0.18)
-        put(hat, at + 3 * B / 4, 0.18)
-        if b % 4 == 3:
-            put(ohat, at + B / 2, 0.25)
-        bar = int((at - DROP) / (4 * B)) % 4
-        f = root[bar]
-        put(bass(f, B * 0.45), at + B / 2, 0.55)
-        if b % 4 == 0:
-            put(bass(f, B * 0.35), at, 0.4)
-        if b % 8 in (0, 3, 6):
-            put(stab(f * 4), at + (B / 2 if b % 8 == 3 else 0), 0.16)
-# intro riser into the drop
-put(sweep_noise(1.6, 300, 9000, 0.4, np.linspace(0, 1, n_(1.6)) ** 3), DROP - 1.6, 0.35)
-# riser into the break & the end
-put(sweep_noise(0.9, 400, 7000, 0.4, np.linspace(0, 1, n_(.9)) ** 3), BREAK - 0.9, 0.25)
-# final hit with tail
-tail = n_(3.2)
-put(kick, END, 1.1)
-put(sum(tone(3.2, f, kind="saw") for f in (220, 261.6, 329.6, 440)) * env(tail, .005, 1.6, 3) * 0.08, END, 1)
-put(tone(3.2, 55) * env(tail, .003, 1.4, 3) * 0.5, END, 1)
-write(os.path.join(MUS, "temp_beat.wav"), song, 0.8)
-print("ok", len(os.listdir(SFX)), "sfx + temp_beat")
+print("ok", len(os.listdir(SFX)), "sfx")
