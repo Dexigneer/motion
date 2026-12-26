@@ -1,227 +1,135 @@
-"""Synthesize the temporary music bed + extra SFX for the Cirro promo (deterministic, license-free).
-
-Usage: python3 tools/make_audio.py
-  -> assets/music/cirro_bed.wav   (128 BPM, 24.4 s, drop on beat 10 = 4.6875 s)
-  -> assets/sfx/boing.wav, riser.wav, blip.wav, slam.wav, chord_end.wav
-Placeholder quality by design; replace the bed with a licensed 128 BPM track 1:1.
-"""
-import os, wave
+"""Cirro v5 sound: plucked-string groove (128 BPM) + picture-locked SFX stem. Synthesised, deterministic, licence-free.
+Usage: python3 tools/make_audio.py   (reads src/marks.json exported from the film)"""
+import json, os, wave
 import numpy as np
+SR, B = 48000, 60 / 128
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+M = json.load(open(R + "/src/marks.json")); DUR = M["END"]; N = int(SR * (DUR + 2.5))
+rng = np.random.default_rng(5)
+tt = lambda d: np.arange(int(SR * d)) / SR
+hz = lambda n: 440 * 2 ** ((n - 69) / 12)
 
-SR = 48000
-BPM = 128
-BEAT = 60 / BPM
-DUR = 24.4
-rng = np.random.default_rng(23)
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+def band(s, lo, hi):
+    f = np.fft.rfft(s); q = np.fft.rfftfreq(len(s), 1 / SR)
+    g = 1 / (1 + (lo / np.maximum(q, 1)) ** 6) / (1 + (q / hi) ** 6)
+    return np.fft.irfft(f * g, len(s))
 
+_ks = {}
+def pluck(n, d=0.9, bright=0.5, damp=0.996, mute=False):
+    """Karplus–Strong string"""
+    k = (n, d, bright, damp, mute)
+    if k in _ks: return _ks[k]
+    P = SR / hz(n); Pi = int(P); L = int(SR * d)
+    ex = rng.uniform(-1, 1, Pi + 1)
+    for _ in range(int(1 + (1 - bright) * 6)): ex = (ex + np.roll(ex, 1)) / 2
+    pos = max(1, int(Pi * 0.18)); ex = ex - np.roll(ex, pos); ex -= ex.mean()
+    y = np.zeros(L + Pi + 2); y[:Pi + 1] = ex
+    g = 0.93 if mute else damp
+    for i in range(Pi + 1, len(y), Pi):
+        j = min(len(y), i + Pi); a = y[i - Pi:j - Pi]; b = y[i - Pi - 1:j - Pi - 1]
+        y[i:j] = g * (0.5 * a + 0.5 * b)
+    y = y[:L]; y /= np.max(np.abs(y)) + 1e-9
+    x = np.arange(L) / SR; y *= np.minimum(1, (d - x) / 0.04)
+    # small wooden body
+    y = y + 0.5 * band(y, 180, 420) + 0.25 * band(y, 800, 1500)
+    # integer-period detune correction by resampling
+    ratio = P / (Pi + 0.5); idx = np.arange(int(L * min(1, 1 / ratio) - 2)) * (1 / ratio); y = np.interp(np.clip(idx, 0, L - 1), np.arange(L), y)
+    _ks[k] = y; return y
 
-def write(path, sig, stereo=None):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    if stereo is None:
-        stereo = np.stack([sig, sig], 1)
-    peak = np.max(np.abs(stereo)) or 1
-    stereo = stereo / peak * 0.89
-    data = (stereo * 32767).astype(np.int16)
-    with wave.open(path, "wb") as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes(data.tobytes())
-
-
-def tt(d):
-    return np.arange(int(SR * d)) / SR
-
-
-def band(sig, lo, hi):
-    f = np.fft.rfft(sig)
-    fr = np.fft.rfftfreq(len(sig), 1 / SR)
-    m = ((fr >= lo) & (fr <= hi)).astype(float)
-    k = np.hanning(61); k /= k.sum()
-    m = np.convolve(m, k, mode="same")
-    return np.fft.irfft(f * m, len(sig))
-
-
-def conv(a, b):
-    n = len(a) + len(b) - 1
-    N = 1 << (n - 1).bit_length()
-    return np.fft.irfft(np.fft.rfft(a, N) * np.fft.rfft(b, N), N)[:n]
-
-
-def reverb_ir(d=1.6, decay=3.2, seed=1):
-    r = np.random.default_rng(seed)
-    x = tt(d)
-    ir = r.standard_normal(len(x)) * np.exp(-x * decay)
-    ir = band(ir, 200, 9000)
-    return ir / np.sqrt(np.sum(ir ** 2))
-
-
-def note(n):  # midi -> Hz
-    return 440 * 2 ** ((n - 69) / 12)
-
-
-# ---- instruments -----------------------------------------------------------
 def kick():
-    x = tt(0.42)
-    f = 46 + 110 * np.exp(-x * 28)
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    body = np.sin(ph) * np.exp(-x * 7.5)
-    click = band(rng.standard_normal(len(x)), 2000, 8000) * np.exp(-x * 220) * 0.35
-    return np.tanh((body + click) * 1.6)
+    x = tt(0.3); return np.tanh(1.5 * np.sin(2 * np.pi * np.cumsum(50 + 95 * np.exp(-x * 34)) / SR) * np.exp(-x * 11)) + band(rng.standard_normal(len(x)), 1500, 5000) * np.exp(-x * 260) * 0.15
+def snapf():
+    x = tt(0.22); return (band(rng.standard_normal(len(x)), 1500, 3800) * (np.exp(-x * 85) + 0.35 * np.exp(-np.abs(x - 0.012) * 260)) + 0.35 * np.sin(2 * np.pi * 1900 * x) * np.exp(-x * 130))
+def shake(d=0.07):
+    x = tt(d); return band(rng.standard_normal(len(x)), 5500, 12500) * np.sin(np.pi * np.clip(x / d, 0, 1)) ** 2
+def knock(f=420, d=0.09):
+    x = tt(d); return np.sin(2 * np.pi * f * x) * np.exp(-x * 60) + 0.5 * np.sin(2 * np.pi * f * 2.7 * x) * np.exp(-x * 95)
+def paper(d, lo=900, hi=7000, a=0.35, seed=0):
+    r = np.random.default_rng(seed); x = tt(d); s = band(r.standard_normal(len(x)), lo, hi); k = np.interp(x, np.linspace(0, d, 26), r.uniform(0.35, 1, 26)); u = x / d
+    return s * k * np.where(u < a, u / a, (1 - u) / (1 - a)) ** 1.6
+def thud(f=95, d=0.16):
+    x = tt(d); return np.sin(2 * np.pi * np.cumsum(f + 70 * np.exp(-x * 60)) / SR) * np.exp(-x * 30) + band(rng.standard_normal(len(x)), 500, 3500) * np.exp(-x * 90) * 0.8
+def bell(f=1480, d=1.0):
+    x = tt(d); return sum(a * np.sin(2 * np.pi * f * r * x) * np.exp(-x * k) for r, a, k in [(1, 1, 5), (2.01, .5, 8), (2.74, .35, 11), (4.1, .2, 18)])
 
+class Bus:
+    def __init__(s): s.b = np.zeros((N, 2))
+    def put(s, y, t, g=1.0, pan=0.0):
+        i = int(t * SR); 
+        if i < 0 or i >= N: return
+        y = y[: N - i]; y = y / (np.max(np.abs(y)) + 1e-9) * g; a = (pan + 1) * np.pi / 4
+        s.b[i:i + len(y), 0] += y * np.cos(a) * 1.3; s.b[i:i + len(y), 1] += y * np.sin(a) * 1.3
+mu, fx = Bus(), Bus()
 
-def clap():
-    x = tt(0.3)
-    n = band(rng.standard_normal(len(x)), 900, 5200)
-    e = np.zeros_like(x)
-    for o in (0, 0.011, 0.022):
-        e += (x >= o) * np.exp(-np.clip(x - o, 0, None) * 60)
-    e += np.exp(-x * 14) * 0.4
-    return n * e * 0.8
+# ---- groove -----------------------------------------------------------------
+prog = [(41, [60, 65, 69, 72]), (45, [60, 64, 69, 76]), (46, [62, 65, 70, 74]), (48, [60, 64, 67, 74])]  # F · Am · Bb · C(add9)
+K, S = kick(), snapf()
+hook = [(0, 3), (.75, 2), (1.5, 1), (2, 3), (2.75, 0), (3.25, 2), (3.5, 1)]
+for bar in range(14):
+    t0 = bar * 4 * B; root, ch = prog[bar % 4]
+    if bar < 12:
+        for o, i in hook:
+            b = bar * 4 + o
+            if b >= 48 or (9.5 < b < 12): continue
+            g = 0.2 if b < 4 else 0.3 if b < 12 else 0.36
+            mu.put(pluck(ch[i] + (12 if b >= 24 and i == 3 else 0), 1.0, 0.45 if b < 12 else 0.7), t0 + o * B, g, -0.35 + 0.23 * i)
+            if b >= 32 and o in (0, 1.5, 2.75): mu.put(pluck(ch[(i + 2) % 4] + 12, .7, .8), t0 + (o + .25) * B, 0.15, 0.55)
+    for q in range(4):
+        b = bar * 4 + q; t = b * B
+        if b >= 48: break
+        full = b >= 12
+        if b >= 4 and not 9 <= b < 12: mu.put(K, t if full else t, 0.62 if full else 0.4 if q % 2 == 0 else 0.0001)
+        if (full or 4 <= b < 9) and q % 2 == 1: mu.put(S, t, 0.34 if full else 0.24, 0.12); 
+        if full and q % 2 == 1: mu.put(S, t + 0.013, 0.16, -0.3)
+        for h in range(4 if full else 2):
+            if b >= 2 and not 9.5 <= b < 12: mu.put(shake(), t + h * B / (4 if full else 2) + (0.012 if h % 2 else 0), (0.10 if h % 2 else 0.055) * (1 if full else .8), 0.4)
+        if full:
+            pat = {0: [(0, 0)], 1: [(.5, 7)], 2: [(0, 0), (.75, 12)], 3: [(.5, 7), (.75, 10 if bar % 4 == 3 else 5)]}[q]
+            for o, iv in pat: mu.put(pluck(root - 12 + iv, 0.55, 0.12, 0.992), t + o * B, 0.5)
+        elif 4 <= b < 9 and q % 2 == 0: mu.put(pluck(root - 12, .6, .1, .992), t, 0.36)
+for i, n in enumerate([41, 53, 60, 65, 69, 72, 77, 81]): mu.put(pluck(n, 2.6, 0.6, 0.9985), M["T10"] + 0.28 + i * 0.045, 0.34, -0.5 + i * 0.14)
+mu.put(K, M["T10"], .5)
 
+# ---- picture-locked sounds ----------------------------------------------------
+pent = [53, 55, 57, 60, 62]
+sc = lambda i: pent[i % 5] + 12 * (i // 5)
+for k, t in enumerate(M["tabs"]): fx.put(pluck(sc(k // 2) , .22, .7, mute=True), t + .02, .26 if k < 8 else .17, ((k * 5) % 7 - 3) / 5); 
+fx.put(paper(.42, 600, 5200, .6, 1), M["T2"] - .06, .4)
+for i in range(12): fx.put(knock(520 + (i % 4) * 70), M["T2"] + .5 + i * .03, .16, -.7 + i * .125)
+x = tt(.26); fx.put(np.sin(2 * np.pi * np.cumsum(190 - 260 * x) / SR) * np.sin(np.pi * x / .26), M["FL"] - .24, .14)
+x = tt(.8); fx.put(np.tanh(2 * np.sin(2 * np.pi * np.cumsum(110 * (1 + .09 * np.sin(2 * np.pi * 34 / 6.28 * x) * np.exp(-x * 6))) / SR + .6 * np.sin(2 * np.pi * 220 * x))) * np.exp(-x * 5.5), M["FL"], .34)
+fx.put(paper(.35, 1200, 8000, .2, 2), M["FL"], .22)
+for key, base, g in [("plan", 60, .26), ("meetIn", 65, .3), ("meetOut", 72, .22), ("cirr", 65, .34)]:
+    for i, t in enumerate(M[key]): fx.put(pluck(base + [0, 4, 7, 12, 16][i % 5] * (1 if key != "meetOut" else -1), .9, .75), t, g, -.5 + i * .25)
+fx.put(paper(.5, 500, 6000, .72, 3), M["A2"] - .1, .45); fx.put(thud(70, .35), M["DROP"], .6); fx.put(pluck(77, 1.2, .8), M["A3"] + .45, .3)
+fx.put(paper(.5, 500, 4500, .5, 4), M["T5"] - .25, .3)
+t0, cps, n = M["typ"]
+for i in range(n):
+    if i % 1 == 0: fx.put(knock(900 + (i * 37) % 260, .03), t0 + i / cps, .09 + (i * 7 % 5) * .012, .1)
+for i, c in enumerate([6, 16, 22, 27, 39]): fx.put(pluck([65, 69, 72, 77, 58][i], .5, .8), t0 + c / cps, .3, -.6 + i * .3); fx.put(knock(700, .06), t0 + c / cps, .14)
+for i in range(3): fx.put(paper(.13, 1500, 9000, .2, 10 + i), M["FOLD"] + i * .11, .36)
+fx.put(paper(1.5, 500, 3600, .35, 20), M["FLY"], .34)
+for i, t in enumerate(M["slap"]): fx.put(thud(100 + i * 5), t + .03, .3 if i < 12 else .5, -.6 + (i % 6) * .24); fx.put(paper(.07, 1500, 8000, .1, 30 + i), t + .02, .16)
+fx.put(thud(120), M["HEART"] + .1, .34); fx.put(pluck(77, .8, .8), M["HEART"] + .08, .34); fx.put(pluck(81, .8, .8), M["HEART"] + .2, .3)
+fx.put(paper(.55, 700, 7000, .3, 50), M["T7"] - .08, .42)
+for i in range(3): fx.put(paper(.12, 900, 8000, .15, 60 + i), M["T7"] + .2 + i * .14, .38, -.5 + i * .5); fx.put(paper(.1, 900, 8000, .15, 70 + i), M["T8"] - .22 + i * .09, .32, .5 - i * .5)
+for i, n in enumerate([65, 69, 72]): fx.put(pluck(n, .8, .8), M["T7"] + .5 + .95 * [.38, .52, .68][i], .28, -.5 + i * .5)
+fx.put(paper(.16, 700, 7000, .2, 80), M["T8"] + .16, .36)
+for i in range(9): fx.put(knock(1100 + i * 60, .03), M["T8"] + .42 + i * .05, .09)
+fx.put(knock(240, .08), M["TAP"], .5); fx.put(knock(1500, .03), M["TAP"], .2); fx.put(thud(85, .25), M["TAP"] + .22, .6); fx.put(pluck(72, .9, .8), M["TAP"] + .24, .3); fx.put(pluck(76, .9, .8), M["TAP"] + .42, .3); fx.put(pluck(79, .9, .8), M["TAP"] + .5, .26)
+fx.put(paper(.45, 400, 3000, .6, 90), M["OFF"], .28); fx.put(thud(80, .3), M["LAND"], .5); fx.put(pluck(53, 1.1, .5), M["LAND"], .5, .5)
+for d in (.0, .17): fx.put(bell(1568, .9), M["RUN"] - .16 + d, .2, -.5)
+for i in range(13): fx.put(knock(330 + (i * 53) % 200, .07), M["RUN"] + .1 + i * .045, .17, -.6 + i * .09)
+for i in range(16): fx.put(thud(140, .05), M["RUN"] + .3 + i * .117 + (.035 if i % 2 else 0), .1, .4)
+fx.put(paper(.5, 400, 3200, .4, 95), M["OUT"], .3)
+for i, t in enumerate(M["end"]): fx.put(pluck(65 + [0, 4, 7, 12][i], 1.6, .8, .998), t, .34, -.5 + i * .3)
 
-def hat(open_=False):
-    x = tt(0.25 if open_ else 0.06)
-    n = band(rng.standard_normal(len(x)), 7000, 16000)
-    return n * np.exp(-x * (16 if open_ else 90)) * 0.5
-
-
-def pluck(freqs, d=0.42, bright=1.0):
-    x = tt(d)
-    s = np.zeros_like(x)
-    for f in freqs:
-        for det in (-0.12, 0.12):
-            ff = f * 2 ** (det / 12)
-            # soft saw from 6 harmonics, brightness decays (pluck)
-            for h in range(1, 7):
-                s += np.sin(2 * np.pi * ff * h * x) / h * np.exp(-x * (3 + h * 4 / bright))
-    return s * np.exp(-x * 5.5) / (len(freqs) * 4)
-
-
-def bass(f, d):
-    x = tt(d)
-    s = np.sin(2 * np.pi * f * x) + 0.35 * np.sin(2 * np.pi * 2 * f * x) + 0.12 * np.sin(2 * np.pi * 3 * f * x)
-    env = np.minimum(1, x / 0.008) * np.exp(-x * 2.2)
-    return np.tanh(s * 1.3) * env * 0.6
-
-
-def pad(freqs, d):
-    x = tt(d)
-    s = np.zeros_like(x)
-    for f in freqs:
-        for det in (-0.08, 0, 0.08):
-            s += np.sin(2 * np.pi * f * 2 ** (det / 12) * x + det * 40)
-    env = np.minimum(1, x / 0.6) * np.minimum(1, (d - x) / 0.4)
-    return s * env / (len(freqs) * 3)
-
-
-# ---- arrangement -------------------------------------------------------------
-N = int(SR * (DUR + 2.0))
-drums = np.zeros(N); music = np.zeros(N); low = np.zeros(N); duck = np.ones(N)
-
-
-def put(buf, sig, t, g=1.0):
-    i = int(round(t * SR))
-    if i >= len(buf):
-        return
-    j = min(len(buf), i + len(sig))
-    buf[i:j] += sig[: j - i] * g
-
-
-K, C, H, HO = kick(), clap(), hat(), hat(True)
-# progression per bar (4 beats): Fmaj7 · Am7 · Cmaj7 · G6  (airy, bright)
-prog = [
-    (53, [65, 69, 72, 76]),
-    (57, [64, 67, 69, 72]),
-    (48, [64, 67, 71, 72]),
-    (55, [62, 67, 71, 74]),
-]
-DROP = 10
-END = 45  # endcard beat -> final hit
-total_beats = int(DUR / BEAT) + 1
-
-for b in range(total_beats):
-    t = b * BEAT
-    bar = (b // 4) % 4
-    root, chord = prog[bar]
-    fr = [note(n) for n in chord]
-    if b < END:
-        # hats: 8ths before the drop, 16ths after
-        steps = 4 if b >= DROP else 2
-        for s in range(steps):
-            st = t + s * BEAT / steps
-            g = 0.55 if (s % 2) else 0.32
-            put(drums, H, st, g * (0.7 if b < DROP else 1.0))
-        if b >= DROP:
-            put(drums, HO, t + BEAT / 2, 0.35)
-            put(drums, K, t, 1.0)
-            dk = np.ones(int(BEAT * SR))
-            xx = np.arange(len(dk)) / SR
-            dk = 1 - 0.7 * np.exp(-xx * 11)
-            i = int(t * SR); duck[i:i + len(dk)] = np.minimum(duck[i:i + len(dk)], dk)
-            if b % 2 == 1:
-                put(drums, C, t, 0.75)
-            # offbeat bass
-            put(low, bass(note(root - 12), BEAT * 0.45), t + BEAT / 2, 1.0)
-            if b % 4 == 3:
-                put(low, bass(note(root - 12 + 7), BEAT * 0.2), t + BEAT * 0.75, 0.7)
-        elif b >= 3:
-            # pre-drop pulse bass, soft
-            put(low, bass(note(root - 12), BEAT * 0.3), t, 0.45)
-        # plucks: syncopated 3-3-2 pattern
-        for off in (0, 0.75):
-            if b >= 1:
-                put(music, pluck(fr, bright=0.6 if b < DROP else 1.2), t + off * BEAT, 0.55 if b < DROP else 0.8)
-        if b % 4 == 0 and b >= DROP:
-            put(music, pad([f / 2 for f in fr], BEAT * 4), t, 0.5)
-    # build: snare roll beats 7–10
-    if 7 <= b < DROP:
-        n = 4 if b < 9 else 8
-        for s in range(n):
-            put(drums, C, t + s * BEAT / n, 0.18 + 0.35 * ((b - 7) * n + s) / (3 * 8))
-
-# final hit at the endcard
-tf = END * BEAT
-put(drums, K, tf, 1.0)
-put(music, pad([note(n) for n in (53, 65, 69, 72, 76, 79)], 3.6), tf, 1.3)
-put(music, pluck([note(n) for n in (77, 81, 84)], d=1.6, bright=2), tf, 0.8)
-put(low, bass(note(41), 2.4), tf, 1.0)
-
-# riser into the drop
-rx = tt(DROP * BEAT - 3.0 * BEAT)
-rs = band(rng.standard_normal(len(rx)), 1500, 9000) * (rx / rx[-1]) ** 2 * 0.25
-put(music, rs, 3.0 * BEAT, 1.0)
-
-mix_music = music * (0.55 + 0.45 * duck)
-ir = reverb_ir()
-wet = conv(mix_music, ir)[:N] * 0.22
-low *= duck
-L = drums + mix_music + wet * 1.0 + low
-R = drums * 0.96 + mix_music * 0.98 + np.roll(wet, 480) + low
-st = np.stack([L, R], 1)[: int(SR * DUR)]
-fade = int(SR * 1.2)
-st[-fade:] *= np.linspace(1, 0, fade)[:, None]
-st = np.tanh(st / (np.max(np.abs(st)) or 1) * 1.4)
-write(os.path.join(ROOT, "assets/music/cirro_bed.wav"), None, st)
-
-# ---- extra SFX -------------------------------------------------------------
-SFX = os.path.join(ROOT, "assets/sfx")
-x = tt(0.38)  # boing: pitch-wobbling spring
-f = 180 + 260 * np.exp(-x * 9) * (1 + 0.35 * np.sin(2 * np.pi * 22 * x))
-s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x * 8)
-write(os.path.join(SFX, "boing.wav"), s * 0.8)
-
-x = tt(1.4)  # riser
-s = band(rng.standard_normal(len(x)), 800, 10000) * (x / x[-1]) ** 2.5
-s += np.sin(2 * np.pi * np.cumsum(200 + 900 * (x / x[-1]) ** 2) / SR) * (x / x[-1]) ** 2 * 0.3
-write(os.path.join(SFX, "riser.wav"), s)
-
-x = tt(0.09)  # blip: tiny UI tick, pitched
-s = np.sin(2 * np.pi * 1760 * x) * np.exp(-x * 60)
-write(os.path.join(SFX, "blip.wav"), s)
-
-x = tt(0.5)  # slam: low thump + noise crack
-s = np.sin(2 * np.pi * np.cumsum(40 + 90 * np.exp(-x * 30)) / SR) * np.exp(-x * 7)
-s += band(rng.standard_normal(len(x)), 1500, 7000) * np.exp(-x * 40) * 0.5
-write(os.path.join(SFX, "slam.wav"), np.tanh(s * 1.8))
-print("ok")
+def verb(b, g):
+    x = tt(.9); out = b.copy()
+    for c in (0, 1):
+        ir = band(np.random.default_rng(9 + c).standard_normal(len(x)), 350, 6500) * np.exp(-x * 7.5); ir /= np.sqrt(np.sum(ir ** 2)); n = 1 << int(np.ceil(np.log2(N + len(ir)))); out[:, c] += g * np.fft.irfft(np.fft.rfft(b[:, c], n) * np.fft.rfft(ir, n), n)[:N]
+    return out
+def save(name, b, peak, drive):
+    b = verb(b, .14)[: int(SR * DUR)]; b = np.tanh(b * drive); f = int(SR * .7); b[-f:] *= np.linspace(1, 0, f)[:, None] ** 1.3; b = b / np.max(np.abs(b)) * peak
+    p = R + "/assets/music/" + name; w = wave.open(p, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((b * 32767).astype(np.int16).tobytes()); w.close(); print(name, "rms dB", round(20 * np.log10(np.sqrt(np.mean(b ** 2))), 1))
+save("cirro_v5_music.wav", mu.b, .8, 1.25); save("cirro_v5_sfx.wav", fx.b, .8, 1.2)
