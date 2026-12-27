@@ -1,8 +1,10 @@
-/* FLINT · the film. 52 beats at 128 BPM = 24.375 s, one continuous take.
-   b(n) = time of beat n. Every scene is a pure function of t, so any frame can be seeked. */
+/* FLINT · the film. 57 beats at 128 BPM = 26.72 s, one continuous take.
+   Scenes are written on a 52-beat map; HOLDS add breathing room for the voice-over
+   (after beat x, wait n beats). b(n) = time of beat n with the holds counted in. Every scene is a pure function of t, so any frame can be seeked. */
 (function () {
   const K = window.KIT, { INK, COAL, OX, RED, BONE } = K.C, { W, H, B, clamp, mix, hash, jit, ez, sp, ring, keys, at, poly, quad, disc, star, word, boxes, small, spark, stone, scissors, hook, icon, card, ground, flames, textW } = K;
-  const b = (n) => n * B, DUR = b(52);
+  const HOLDS = [[26.8, 1], [30.1, 1], [36.3, 1], [44.1, 2]]; // keep in step with tools/beatmap.py
+  const b = (n) => HOLDS.reduce((s, [x, d]) => s + (n > x ? d : 0), n) * B, DUR = b(52);
   const SLOTS = window.FLINT_SLOTS || {};
   const CLIPS = (i) => "CLIP-" + ((i % 8) + 1);
   const squash = (t, t0, a = .3, f = 2.6, d = 7) => { const x = t - t0; return x < 0 ? 0 : a * Math.exp(-d * x) * Math.cos(2 * Math.PI * f * x) * (1 - (1 - Math.min(1, x / .045)) ** 3); };
@@ -202,7 +204,7 @@
     card("CAP", 960, cy, w, h, kick * .03 + .012 * Math.sin(t * 3) * (1 - toWide), 1, { pic: 1, tagH: 26, rim: 16 });
     // crop marks
     const m = sp(t, b(34), 2.4, 7) * (1 - ez(t, b(36.6), .15)); if (m > 0) [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([dx, dy], i) => at(960 + dx * (w / 2 + 8), cy + dy * (h / 2 + 8), 0, dx * m, dy * m, () => poly([[14, 14], [-104, 12], [-102, -12], [-12, -11], [-13, -100], [13, -104]], BONE)));
-    word("REFRAMES ITSELF", 60, 896, 1800, 128, { seed: 74, gap: 8, knife: .1, hs: (i) => sp(t, b(34) + i * .02, 2.4, 7) * Math.max(0, 1 - ez(t, b(36.15) + i * .012, .18, "back")) });
+    word("REFRAMES ITSELF", 60, 896, 1800, 128, { seed: 74, gap: 8, knife: .1, hs: (i) => sp(t, b(34) + i * .02, 2.4, 7) * Math.max(0, 1 - ez(t, b(36.32) + i * .008, .18, "back")) });
     // caption slabs
     [["CAPTIONS", 960, 752, 150, BONE, INK, -.045], ["THAT", 540, 905, 150, OX, BONE, .04], ["POP!", 1150, 915, 210, RED, BONE, -.03]].forEach(([s, x, y, sh, bg, fg, r], i) => {
       const t0 = hit[i]; if (t < t0 - .1) return; const k = sp(t, t0 - .1, 2.7, 8.5), go = Math.max(0, t - b(33.62) - i * .05), tw = textW(s, sh, .07);
@@ -239,7 +241,7 @@
     const n = Math.min(12, Math.floor(clamp((FT - b(41)) / b(1.5)) * 12 + .001)), tickT = b(41) + (n / 12) * b(1.5), shr = sp(t, b(43), 2, 7), hh = mix(960, 640, shr), zw = 700 + 190 * ring(t, b(42.5), 1.6, 4.5);
     word(String(n), 60, 60, zw, hh, { seed: 100 + n, color: RED, hs: () => 1 - (n < 12 ? .1 * Math.exp(-(t - tickT) * 30) : squash(t, b(42.5), .2, 2.6, 6)) });
     word("REELS", 100 + zw, 60, 1760 - zw, hh, { seed: 6, gap: 26, weight: (i) => 1 + .35 * ring(t, b(41) + i * .05, 1.9, 5) + .5 * ring(t, b(42.55) + i * .05, 1.9, 4.5) });
-    word("BEFORE LUNCH", 60, 740, 1800, 280, { seed: 110, gap: 12, hs: (i) => sp(t, b(43) + i * .03, 2.3, 7), weight: (i) => 1 + .5 * ring(t, b(43.4) + i * .04, 1.8, 4.5) });
+    word("BEFORE LUNCH", 60, 740, 1800, 280, { seed: 110, gap: 12, hs: (i) => sp(t, b(43) + i * .03, 2.3, 7), weight: (i) => 1 + .5 * ring(t, b(43.4) + i * .04, 1.8, 4.5) + .45 * ring(t, b(44.05) + B + i * .04, 1.8, 4.5) });
   }
 
   // ── 8 · endcard on a match ─────────────────────────────────────────────
@@ -280,7 +282,7 @@
   // 180° shutter: average SUB sub-frames so fast moves smear like film instead of strobing
   let buf, bg;
   window.FLINT = {
-    DUR,
+    DUR, b,
     async load() {
       await Promise.all(Object.entries(SLOTS).filter(([, src]) => src).map(async ([k, src]) => { const im = new Image(); im.src = src; await im.decode(); K.IMG[k] = im; }));
     },

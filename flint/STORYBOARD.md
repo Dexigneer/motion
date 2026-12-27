@@ -1,13 +1,13 @@
 ---
 format: 1920x1080
-duration: 24.375s (52 dôb)
+duration: 26.72s (57 dôb)
 fps: 60
 tempo: 128 BPM (1 doba = 0,469 s)
 message: "Raw clips in. Fire reels out."
-version: v3
+version: v4
 ---
 
-# FLINT — promo · v3 „ručne rezané“
+# FLINT — promo · v4 „ručne rezané“
 
 Film je od nuly nový. Z v1/v2 ostala len značka a posolstvo.
 
@@ -21,6 +21,8 @@ Film je od nuly nový. Z v1/v2 ostala len značka a posolstvo.
 - **Jeden záber.** Každá scéna vyrastie z predošlej, žiadny tvrdý strih ani prelínačka.
 
 ## Scény
+
+Doby v tabuľke sú na pôvodnej 52-dobovej mape. `HOLDS` vo `film.js` k nim pridáva 5 dôb pre voiceover.
 
 | Doby | Čo vidíme | Prechod ďalej |
 | --- | --- | --- |
@@ -53,5 +55,29 @@ Súbory patria do `assets/images/`, cesty sa zapíšu do `FLINT_SLOTS` v `index.
 
 - `assets/js/film.js` — scény, texty a časovanie; `b(n)` je čas n-tej doby
 - `assets/js/kit.js` — písmo, postava, nástroje, kresby, pozadie, farby
-- `tools/make_audio.py` → vzorky, `tools/make_mix.py` → `beat.wav` a `sfx_mix.wav` (zoznam `CUES` na dobách)
+- `assets/audio/` — `voice.wav`, `music.wav`, `sfx.wav` (tri samostatné stopy) a pôvodná nahrávka `voice_take.mp3`
+- `tools/make_voice.py` → `make_music.py` a `make_sfx.py` — spúšťať v tomto poradí; `beatmap.py` drží spoločné časovanie (`HOLDS` musí byť rovnaké ako vo `film.js`)
 - `MOTION_BLUR` v `index.html`: 14 pre render, 1 pre plynulý náhľad
+
+## Zvuk
+
+- **Voiceover:** Asher (ElevenLabs, Multilingual v2), jeden súvislý záznam. Strihané len v tichu, bez zmeny tempa, výšky či farby; upravená je iba hlasitosť.
+- **Hudba:** vlastná téma v e mol, 128 BPM: kontrabas, lúskanie, gitary, pískaná melódia, marimba, saxofóny, trúbka, akustické bicie. Pod hlasom ustúpi.
+- **Efekty:** 230 udalostí podľa materiálu na obraze (papier, drevo, kameň, oceľ, vlasec, oheň), tónové údery sú ladené do tóniny hudby.
+- Zvuky nástrojov: MuseScore General SoundFont (MIT), Sonic Pi samples (CC0).
+
+| Čas | Text |
+| --- | --- |
+| 0:00,3 | You've got four hundred clips. |
+| 0:02,0 | And zero reels. |
+| 0:04,0 | Still cutting them by hand? |
+| 0:07,1 | Meet Flint. |
+| 0:09,4 | Drop in your raw footage, and let it work. |
+| 0:12,1 | It finds the hook. |
+| 0:13,6 | Cuts the dead air. |
+| 0:15,6 | Adds the captions. |
+| 0:17,0 | And reframes every shot. |
+| 0:19,0 | What comes out is fire. |
+| 0:21,0 | Twelve reels, before lunch. |
+| 0:23,9 | Flint. |
+| 0:24,7 | Try it free. |
