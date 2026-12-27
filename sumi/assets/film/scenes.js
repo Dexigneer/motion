@@ -3,8 +3,9 @@
   const { W, H, TAU, C, clamp, mix, Ez, P, rnd, noise, ink, at, fillAll, poly, rectPts, rect, blob, curve, resample, lerpPts, partial, line, measure, text, person, portrait, picture, hand, scissors, MARK, ASK } = K;
   const cx = 960;
   /* cue sheet, seconds */
-  const T = { ask: 3.0, drop: 5.55, word: 6.05, remix: 9.35, bar: 11.63, cut: 16.35, plan: 16.6, miss: 20.75, paste: 23.8, slogan: 26.2, end: 28.05, dur: 32 };
-  const REMIX = .38;
+  /* locked to a 144 BPM grid (one beat = B) and to the voice-over */
+  const B = 60 / 144, T = { ask: 8 * B, drop: 16 * B - .56, word: 16 * B - .06, remix: 28 * B, bar: 34 * B, cut: 51 * B, plan: 51 * B + .25, miss: 64 * B, paste: 30.6, tick: 76 * B, slogan: 80 * B, end: 88 * B, dur: 42 };
+  const REMIX = B;
 
   /* letters stand up from their baseline like a pop-up book */
   const rise = (t, t0, st, size, o = {}) => (i, n) => {
@@ -86,18 +87,18 @@
 
   /* ---------- 3: s, u, m, i ---------- */
   function word(t) {
-    fillAll(C.ink, 2); lean(1 + .045 * P(t, 1.2, 3.2, "lin"));
+    fillAll(C.ink, 2); lean(1 + .045 * P(t, 1.9, 4.9, "lin"));
     const S = 620, str = "sumi", cols = [C.butter, C.pink, C.tomato, C.sky], tr = -14, w = measure(str, S, "B", tr);
     const xs = []; for (let i = 0; i < 4; i++) { const g = window.GLYPHS.B.g[str[i]][0] * S / 1000; xs.push(cx - w / 2 + measure(str.slice(0, i + 1), S, "B", tr) - g / 2); }
     const spin = Ez.io2(clamp((t - .02) / 1.75)) * TAU * 1.75 - 2.2;
     for (let i = 0; i < 4; i++) {
       const pop = Ez.spring(clamp((t - .02 - i * .05) / .7)), a = spin + i * TAU / 4, R = 306 * pop * (1 - .1 * Math.sin(clamp(t / 1.2) * Math.PI));
-      const j = clamp((t - 1.02 - i * .085) / .62), u = Ez.io3(j), hit = t - 1.02 - i * .085 - .56, sq = hit > 0 ? Math.exp(-hit * 8) * Math.sin(hit * 26) * .16 : 0;
+      const j = clamp((t - .966 - i * B / 4) / .62), u = Ez.io3(j), hit = t - .966 - i * B / 4 - .56, sq = hit > 0 ? Math.exp(-hit * 8) * Math.sin(hit * 26) * .16 : 0;
       const ox = cx + Math.cos(a) * R * 1.25, oy = 540 + Math.sin(a) * R, x = mix(ox, xs[i], u), y = mix(oy, 440, u) - Math.sin(j * Math.PI) * 60;
       const s = pop * mix(.62, 1, u), rot = mix(Math.sin(a) * .5, 0, u);
       text(str[i], x, y + S * .36, S, cols[i], { align: "c", f: () => ({ sx: s * (1 + sq), sy: s * (1 - sq), r: rot, y: sq * S * .26 }) });
     }
-    text("Meeting notes that act.", cx, 868, 104, C.paper, { align: "c", f: rise(t, 1.72, .018, 104) });
+    text("Meeting notes that act.", cx, 868, 104, C.paper, { align: "c", f: rise(t, 3.15, .018, 104) });
   }
 
   /* ---------- 4: one mark, six posters ---------- */
@@ -127,11 +128,11 @@
   }
   const SRC = ["Call", "Chat", "Doc", "Voice memo"], ASKTXT = "Turn this into one plan.";
   function bar(t) {
-    const n = 260, tin = i => 1.0 + i * .1, dock = i => 2.18 + i * .12, dk = .5, press = 4.42;
+    const n = 260, tin = i => [.98, 1.7, 2.45, 3.5][i], dock = i => 45 * B - T.bar - .5 + i * B / 2, dk = .5, press = 50 * B - T.bar - .03;
     const openU = Ez.spring(clamp((t - dock(0) - .16) / .8)), h = BH + (TILE + PAD - 6) * openU;
     let kick = 0; for (let i = 0; i < 4; i++) { const q = t - dock(i) - dk + .03; if (q > 0) kick += Math.exp(-q * 13) * Math.sin(q * 34) * 11; }
     const pq = t - press - .06; if (pq > 0) kick += Math.exp(-pq * 12) * Math.sin(pq * 30) * 9;
-    fillAll(C.sky, 15);
+    fillAll(C.sky, 15); lean(1 + .045 * P(t, 1.3, 7.6, "lin"));
     /* once everything is in, lean closer */
     const zoom = P(t, dock(1), dock(3) + .75, "io3"), kz = 1 + .16 * zoom, ctx = K.ctx(); ctx.translate(cx, 540); ctx.scale(kz, kz); ctx.translate(-cx, -540 - 190 * zoom);
     at(0, kick, 0, 1, 1, () => {
@@ -148,7 +149,7 @@
         const q = pq > -.06 ? clamp((pq + .06) / .06) * (1 - .0) - P(t, press + .1, press + .3, "out3") : 0, k = bs * (1 - .16 * q);
         at(BTNX, CY, 0, k, k, () => { ink(blob(0, 0, BTN, BTN, 9, 20, .02), C.tomato); line([[0, 20], [0, -20]], 9, C.paper, { wob: .1 }); line([[-17, -4], [0, -21], [17, -4]], 9, C.paper, { wob: .1 }); });
       }
-      const tx = BX + PAD + 4, type = clamp((t - 3.0) / .92), nC = Math.floor(type * ASKTXT.length + .001);
+      const tx = BX + PAD + 4, type = clamp((t - 5.2) / .92), nC = Math.floor(type * ASKTXT.length + .001);
       if (nC === 0) text("Ask Sumi", tx, CY + 21, 60, "#8b8a83", { w: "M", f: rise(t, .95, .02, 60) });
       else text(ASKTXT.slice(0, nC), tx, CY + 21, 60, C.ink, { w: "M" });
       if (t > 1.0 && t < press) { const x = tx + (nC ? measure(ASKTXT.slice(0, nC), 60, "M", -4) + 8 : -14); if (nC > 0 && nC < ASKTXT.length || Math.floor(t * 2.4) % 2 === 0) ink(poly([[x, CY - 34], [x + 6, CY - 33], [x + 5, CY + 34], [x, CY + 33]]), C.tomato, { grain: 0 }); }
@@ -165,8 +166,8 @@
       else if (d < .3) text(SRC[i], X0, 532, 54, C.ink, { w: "M", align: "c", f: () => ({ sy: 1 - d / .3, y: d / .3 * 18 }) });
     }
     /* a hand, not a cursor */
-    const hi = P(t, 3.55, 4.28, "out4"), dn = clamp((t - press + .06) / .07), up = P(t, press + .1, press + .32, "io2"), pr = Ez.out2(dn) - up, ho = P(t, press + .16, press + .6, "in3");
-    if (t > 3.55) at(mix(2150, BTNX + 16, hi) + 34 * (1 - pr) + ho * 340, mix(1300, CY + 12, hi) + 44 * (1 - pr) + ho * 700, -.36 + (1 - hi) * .3, .84, .84, () => hand());
+    const hi = P(t, 5.7, 6.45, "out4"), dn = clamp((t - press + .06) / .07), up = P(t, press + .1, press + .32, "io2"), pr = Ez.out2(dn) - up, ho = P(t, press + .16, press + .6, "in3");
+    if (t > 5.7) at(mix(2150, BTNX + 16, hi) + 34 * (1 - pr) + ho * 340, mix(1300, CY + 12, hi) + 44 * (1 - pr) + ho * 700, -.36 + (1 - hi) * .3, .84, .84, () => hand());
   }
   /* the paper is cut in half */
   function cutThrough(t, under, over) {
@@ -203,7 +204,7 @@
   const SNA = resample(partial(SN3, A3, 1), 620);
   function plan(t, o = {}) {
     /* t: seconds since the sheet lands. o.four: 0..1 fourth row, o.tick: seconds since ticks begin */
-    fillAll(C.green, 20); if (o.four === undefined) lean(1 + .05 * P(t, 1.3, 4.6, "sine")); else lean(1 + .03 * P(o.row4, .1, 1.7, "sine"));
+    fillAll(C.green, 20); if (o.four === undefined) lean(1 + .05 * P(t, 1.5, 5.15, "sine")); else lean(1 + .03 * P(o.row4, .1, 2.1, "sine"));
     const drop = o.four !== undefined ? 1 : Ez.back(clamp((t - .42) / .6)) * .5 + Ez.out4(clamp((t - .42) / .6)) * .5, four = o.four || 0, hh = mix(3 * RH + 262, 4 * RH + 262, four), dy = mix(130, 66, four);
     const y = dy - (1 - drop) * 0;
     at(cx, 540 + (o.y || 0), -.008, 1, 1, () => {
@@ -218,15 +219,15 @@
       }
       else line(partial(SN4, A4, mix(A4 + (1 - A4) * .8, 1, Ez.io2(clamp((four - .55) / .45)))), 9, C.ink, { wob: .25, freq: 44, u0: A4, u1: 1 });
       ROWS.forEach((r, k) => {
-        const t0 = o.four === undefined ? 1.4 + k * .2 : -9, yy = R0 + RH * (k + .5), q = o.four !== undefined ? 1 : Ez.spring(clamp((t - t0) / .6)); if (k === 3 && (o.row4 === undefined || o.row4 <= 0)) return;
+        const t0 = o.four === undefined ? 2.75 + k * .25 : -9, yy = R0 + RH * (k + .5), q = o.four !== undefined ? 1 : Ez.spring(clamp((t - t0) / .6)); if (k === 3 && (o.row4 === undefined || o.row4 <= 0)) return;
         const z = k === 3 ? Ez.spring(clamp(o.row4 / .6)) : q, tt = k === 3 ? o.row4 : t - t0; if (z <= 0) return;
-        at(PX + 128, yy, (1 - z) * -.8, z, z, () => portrait(r[0], 50, o.four === undefined ? blink(t, 2.75 + k * .32, 3.75 - k * .12) : blink(o.row4, .5 + k * .2)));
+        at(PX + 128, yy, (1 - z) * -.8, z, z, () => portrait(r[0], 50, o.four === undefined ? blink(t, 4.2 + k * .22) : blink(o.row4, .5 + k * .2)));
         text(r[1], PX + 212, yy + 20, 58, C.ink, { f: rise(tt, 0, .03, 58) });
         if (k < 3) text(r[2], STRIP.x, yy + 20, STRIP.s, C.ink, { w: "M", f: rise(tt, .05, .012, 58) });
         text(r[3], PX + PW - 190, yy + 20, 58, C.ink, { align: "r", f: rise(tt, .12, .03, 58) });
         const bx = PX + PW - 112; at(bx, yy, 0, z, z, () => { ink(blob(0, 0, 37, 37, k + 3, 18, .03), C.ink); ink(blob(0, 0, 29, 29, k + 8, 18, .03), C.paper); });
         if (o.tick !== undefined) {
-          const f = o.tick - k * .17; if (f > 0) { const e = Ez.spring(clamp(f / .5));
+          const f = o.tick - k * B / 2; if (f > 0) { const e = Ez.spring(clamp(f / .5));
             at(bx, yy, 0, e, e, () => ink(blob(0, 0, 42, 42, k + 3, 18, .03), C.butter));
             line(partial(curve([[bx - 22, yy + 2], [bx - 5, yy + 21, 1], [bx + 34, yy - 32]], false, 14), 0, Ez.out3(clamp(f / .26))), 13, C.ink, { wob: .2 }); }
         }
@@ -239,23 +240,23 @@
   /* ---------- 7: Missed something? ---------- */
   const SAY = "Oh! Invite the Acme team";
   function missed(t) { /* background + wheel */
-    fillAll(C.tomato, 24); lean(1 + .02 * P(t, 1.9, 2.95, "lin"));
-    const S = 188, turn = Ez.io3(clamp((t - .05) / 1.6)), away = P(t, 1.62, 2.1, "in3");
+    fillAll(C.tomato, 24); lean(1 + .02 * P(t, 2.17, 3.6, "lin"));
+    const S = 188, turn = Ez.io3(clamp((t - .05) / 1.75)), away = P(t, 1.89, 2.37, "in3");
     text("Missed something?", cx, 262, S, C.paper, { align: "c", f: rise(t, .22, .022, S, {}) });
     const ang = mix(1.5, 0, turn), Rw = 1240, oy = 700 + Rw;
     for (let k = -4; k <= 8; k++) {
       if (k === 0) continue; const a = k * .262 - ang; if (Math.abs(a) > 1) continue;
       at(cx + Math.sin(a) * Rw, oy - Math.cos(a) * Rw + away * 760, a, 1, 1, () => picture(((k + 4) % 4), 270, 324, k + 10));
     }
-    const a = -ang, f = P(t, 1.42, 1.98, "io3"), pop = P(t, 1.42, 1.7, "out3") - P(t, 1.7, 1.98, "io2");
-    const gone = P(t, 3.0, 3.42, "in3");
+    const a = -ang, f = P(t, 1.69, 2.25, "io3"), pop = P(t, 1.69, 1.97, "out3") - P(t, 1.97, 2.25, "io2");
+    const gone = P(t, 3.64, 4.06, "in3");
     if (Math.abs(a) < 1.1) at(mix(cx + Math.sin(a) * Rw, 306, f), mix(oy - Math.cos(a) * Rw, 680, f) - 40 * pop + gone * 900, a - .03 * f - gone * .5, 1 + .16 * f, 1 + .16 * f, () => picture(0, 270, 324, 10));
   }
   const ST = { x: 440, y: 680, s: 94, h: 172 }, OHW = measure("Oh! ", ST.s), REST = measure("Invite the Acme team", ST.s);
   function strip(t) { /* the sentence itself: pulled out of the call, trimmed, pasted into the plan */
-    const pull = P(t, 1.78, 2.34, "out4"); if (pull <= 0) return;
-    const ctx = K.ctx(), fz = 1 - P(t, 2.86, 3.4, "io2"); lean(1 + .02 * P(t, 1.9, 2.95, "lin") * fz + .03 * P(t, 2.75 + .78 + .1, 2.75 + .78 + 1.7, "sine"));
-    const L = OHW + REST + 90, w = L * pull, x0 = ST.x + 34, snip = 2.86, cutX = OHW + 32;
+    const pull = P(t, 2.05, 2.61, "out4"); if (pull <= 0) return;
+    const ctx = K.ctx(), fz = 1 - P(t, 3.5, 4.04, "io2"), r4 = T.paste + .62 - T.miss - .3; lean(1 + .02 * P(t, 2.17, 3.6, "lin") * fz + .03 * P(t, r4 + .1, r4 + 2.1, "sine"));
+    const L = OHW + REST + 90, w = L * pull, x0 = ST.x + 34, snip = 3.5, cutX = OHW + 32;
     const sn = t - snip, fly = clamp((t - snip - .16) / .62), u = Ez.io3(fly);
     const piece = (a, b, seed) => rect(a, -ST.h / 2, b - a, ST.h, seed, 4);
     const content = () => { text(SAY, 44, ST.s * .36, ST.s, C.ink, {}); };
@@ -265,8 +266,8 @@
       const k = mix(1, STRIP.s / ST.s, u), tx = mix(x0 + OHW + 44, STRIP.x, u), ty = mix(ST.y, row4y(), u) - 150 * Math.sin(fly * Math.PI), hit = t - snip - .78, sq = hit > 0 ? Math.exp(-hit * 11) * Math.sin(hit * 30) * .12 : 0;
       at(tx, ty, Math.sin(fly * Math.PI) * -.09 - .008 * u, k * (1 + sq * .4), k * (1 - sq), () => { ink(rect(-14, -mix(ST.h, 146, u) / 2, REST + 32, mix(ST.h, 146, u), 43, 4), C.butter, { sh: mix(12, 7, u) }); text("Invite the Acme team", 0, ST.s * .36, ST.s, C.ink); });
     }
-    const si = P(t, 2.5, 2.82, "out3"), so = P(t, 2.93, 3.2, "in2");
-    if (si > 0 && so < 1) { const adv = P(t, 2.78, 2.96, "io2"); at(x0 + cutX - 6, mix(1380, 860, si) - adv * 130 + so * 900, -Math.PI / 2, .72, .72, () => scissors(mix(.42, .03, adv), C.sky)); }
+    const si = P(t, 3.1, 3.44, "out3"), so = P(t, 3.57, 3.84, "in2");
+    if (si > 0 && so < 1) { const adv = P(t, 3.42, 3.6, "io2"); at(x0 + cutX - 6, mix(1380, 860, si) - adv * 130 + so * 900, -Math.PI / 2, .72, .72, () => scissors(mix(.42, .03, adv), C.sky)); }
   }
 
   /* ---------- 8: Less recap. More done. ---------- */
@@ -274,7 +275,7 @@
   const SA = fit("Less recap."), SB = fit("More done.");
   function slogan(t) {
     fillAll(C.butter, 1);
-    lean(1 + .02 * P(t, .2, 1.5, "lin") * (1 - P(t, 1.5, 1.85, "io2"))); const inn = Ez.spring(clamp(t / .6)), push = Ez.spring(clamp((t - .72) / .85)), col = P(t, 1.62, T.end - T.slogan, "in5");
+    lean(1 + .02 * P(t, .2, 2.7, "lin") * (1 - P(t, 2.7, 3.1, "io2"))); const inn = Ez.spring(clamp(t / .6)), push = Ez.spring(clamp((t - 1.5) / .85)), col = P(t, 2.85, T.end - T.slogan, "in5");
     /* "Less recap." starts as the whole poster and is pressed flat by what comes next */
     const top = 64, bot = H - 64, split = mix(bot, 214, push), y = 706;
     const band = (s, S, a, b, color, desc, st) => {
@@ -288,7 +289,8 @@
 
   /* ---------- 9: the mark ---------- */
   function finale(t) {
-    fillAll(C.butter, 1);
+    t = t < 4 * B ? t * .648 : t - 4 * B * .352; /* the mark lands on the downbeat */
+    fillAll(C.butter, 1); lean(1 + .035 * P(t, 1.0, 5.2, "sine"));
     const inn = Ez.spring(clamp((t + .02) / .95)), n = 520, y = 706, ml = 474, mr = 1446;
     const sw = Math.sin(t * 1.9) * 4, smile = P(t, .75, 1.05, "io2");
     const k = .98, oy = 372, end = [286 * k + cx, -214 * k + oy], st = [-262 * k + cx, 92 * k + oy];
@@ -325,7 +327,7 @@
     const pt = t - T.paste;
     if (t < T.slogan) {
       const u = P(t, T.paste, T.paste + .6, "io5"), four = P(t, T.paste + .3, T.paste + .72, "io3");
-      ctx.save(); plan(9, { y: -(1 - u) * 1180, four, row4: t - T.paste - .78, tick: t - T.paste - 1.18 }); ctx.restore();
+      ctx.save(); plan(9, { y: -(1 - u) * 1180, four, row4: t - T.paste - .62, tick: t - T.tick }); ctx.restore();
       if (u < 1) { ctx.save(); ctx.translate(0, u * 1130); const p = poly([[-40, -14], [380, 6], [800, -10], [1300, 10], [1960, -12], [1960, 1200], [-40, 1200]]); ctx.clip(p); missed(t - T.miss - .3); ctx.restore(); }
       ctx.save(); strip(t - T.miss - .3); ctx.restore();
       /* the last tick keeps growing until it is the next page */

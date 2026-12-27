@@ -1,6 +1,6 @@
-# Sumi, promo v4 „One line“
+# Sumi, promo v5 „One line“
 
-32 s · 1920×1080 · 60 fps · texty po anglicky · jeden font (Inter Tight, ručne „vystrihnutý“)
+42 s · 1920×1080 · 60 fps · texty po anglicky · jeden font (Inter Tight, ručne „vystrihnutý“)
 
 ## Myšlienka
 Sumi = atrament. Celý film je **jedna atramentová čiara**: vyjde ľuďom z úst, zamotá sa do klbka, stane sa otázkou,
@@ -14,23 +14,29 @@ kvapkou, poľom na písanie, riadkami plánu a nakoniec znakom (slučka = reč, 
 - Prechody sú fyzické deje (kvapka, strih, posun papiera), nie efekty.
 
 ## Scény
-| Čas | Text | Dej | Prechod ďalej |
+Celý film stojí na mriežke 144 BPM (doba = 0,4167 s) a na voiceoveri.
+
+| Čas | Text na obraze | Voiceover | Dej |
 |---|---|---|---|
-| 0,0–3,0 | Great meeting. | Dva profily sa rozprávajú, z úst im rastie klbko | Ružový papier sa otvorí za klbkom |
-| 3,0–5,6 | So, who does what? | Klbko sa stiahne do otáznika, bodka doskočí | Bodka vcucne hák, vyskočí, rozstrekne sa |
-| 6,1–9,35 | sumi / Meeting notes that act. | Písmená s-u-m-i obiehajú a dosadnú do slova (bez znaku) | Tvrdý strih |
-| 9,35–11,6 | – | Jeden znak, šesť plagátov po 0,38 s | Čiara znaku sa vystrie |
-| 11,6–16,35 | Ask Sumi → Turn this into one plan. | Čiara sa zabalí do poľa, naskáču 4 podklady, stlačí ho ruka | Nožnice prestrihnú obraz |
-| 16,6–20,75 | Q3 launch + 3 úlohy | **Klbko z úvodu sa rozmotá na riadky plánu** | Posun kamery |
-| 20,75–23,8 | Missed something? | Koleso obrázkov, z hovoru sa vytiahne veta, nožnice odstrihnú „Oh!“ | Zvyšok vety letí do plánu |
-| 23,8–26,2 | Invite the Acme team | Veta sa vlepí ako 4. riadok, štyri fajky | Posledná fajka zaleje obraz |
-| 26,2–28,05 | Less recap. More done. | Druhá veta zlisuje prvú | Text sa zlisuje do čiary |
-| 28,05–32 | sumi / sumi.app | Čiara medzi tými istými ľuďmi nakreslí znak, usmejú sa | koniec |
+| 0,0–3,3 | Great meeting. | Well, that was a great meeting. | Dva profily sa rozprávajú, z úst im rastie klbko |
+| 3,3–6,1 | So, who does what? | So... who's doing what? | Klbko sa stiahne do otáznika |
+| 6,1–11,7 | sumi / Meeting notes that act. | This is Sumi. It takes what you said, and turns it into what happens next. | Kvapka sa rozstrekne, s-u-m-i dosadnú do slova |
+| 11,7–14,2 | – | (dobieha veta) | Znak, šesť plagátov, každý na jednu dobu |
+| 14,2–21,25 | Ask Sumi → Turn this into one plan. | Give it the call, the chat, the doc. Even a voice memo. | Každý podklad priletí na svoje slovo, písanie, stlačenie |
+| 21,25–26,7 | Q3 launch + 3 úlohy | And the whole mess becomes one clear plan. Who's on it, and by when. | Strih, klbko sa rozmotá na riadky plánu |
+| 26,7–30,6 | Missed something? | And if something slips through, Sumi catches it. | Koleso obrázkov, vytiahnutá veta, odstrihnuté „Oh!“ |
+| 30,6–33,3 | Invite the Acme team | – | Veta sa vlepí ako 4. riadok, štyri fajky |
+| 33,3–36,7 | Less recap. More done. | Less recap. More done. | Druhá veta zlisuje prvú |
+| 36,7–42 | sumi / sumi.app | That's Sumi. | Čiara nakreslí znak, ľudia sa usmejú |
+
+## Zvuk
+- **Voiceover:** ElevenLabs, hlas `O5TYS1yUXiYQFGY4QSlY`, model `eleven_v4`, jeden súvislý záber (`assets/audio/voiceover_take.mp3`). Predĺžené sú iba tichá medzi vetami. Bez dozvuku, kompresora a zmeny tempa; len orez hukotu pod 70 Hz a plynulé stiahnutie niekoľkých hlasnejších slabík.
+- **Hudba:** vlastná skladba v D dur na skutočných nahraných nástrojoch (knižnice VCSL a VSCO-2-CE, obe CC0). Štyri tóny A–H–D–Fis = s-u-m-i. Fagot je Leo, klarinet Ava: na začiatku si skáču do reči, po upratanom pláne hrajú spolu.
+- **Ruchy:** papier, štetec, nožnice, drevo; ladené do tóniny. Štyri fajky zahrajú znelku.
 
 ## Kde čo zmeniť
 - **Fotky:** súbory do `assets/photos/`, cesty do poľa `PHOTOS` v `index.html` (poradie call, chat, doc, voice memo). `null` = papierová kresba.
-- **Texty, časy scén:** `assets/film/scenes.js`, konštanta `T` je celý časový plán. Časy zvukov sú osobitne v `tools/make_sfx.py`.
+- **Texty, časy scén:** `assets/film/scenes.js`, konštanta `T` je celý časový plán. Ten istý plán je hore v `tools/make_audio.py`; pri zmene času treba upraviť oboje.
 - **Postavy, ruka, nožnice, znak:** `assets/film/cast.js`. **Kreslenie a textúra:** `assets/film/engine.js`.
-- **Zvuky:** dočasné, `python3 tools/make_sfx.py` ich vyrobí a rozmiestni do `index.html`.
-- **Hudba:** rytmické body pre strihy sú 9,35 s + 6 × 0,38 s (≈ 158 BPM).
+- **Zvuk:** `SAMPLES=/cesta python3 tools/make_audio.py` vyrobí `music`, `sfx` a `voice` (tri samostatné stopy v `index.html`, hlasitosť cez `data-volume`). Kde stiahnuť nástroje, je v hlavičke `tools/sampler.py`. Rozmiestnenie viet: zoznam `LINES`.
 - **Rýchly náhľad bez renderu:** `node tools/shot.cjs out.png 4 1.0 2.5 17.9`
