@@ -4,8 +4,8 @@ const require = createRequire(import.meta.url); let pw; try { pw = require("play
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."); const [out, cols, list] = process.argv.slice(2);
 const srv = http.createServer((q, r) => { try { r.end(fs.readFileSync(root + decodeURIComponent(q.url.split("?")[0]))); } catch { r.statusCode = 404; r.end(); } }).listen(0);
 const b = await pw.chromium.launch(); const p = await b.newPage(); p.on("pageerror", (e) => console.log("ERR", e.message)); 
-await p.goto(`http://localhost:${srv.address().port}/tools/peek.html`); await p.waitForFunction("window.READY||window.FAIL", null, { timeout: 60000 }); console.log("fail:", await p.evaluate("window.FAIL"), JSON.stringify(await p.evaluate("FILM.marks")), await p.evaluate("FILM.marks.slap().map(x=>+x.toFixed(2)).join()"));
-if (process.env.MARKS) fs.writeFileSync(root + "/src/marks.json", await p.evaluate("JSON.stringify({...FILM.marks, ...FILM.marks.all()})"));
+await p.goto(`http://localhost:${srv.address().port}/tools/peek.html`); await p.waitForFunction("window.READY||window.FAIL", null, { timeout: 60000 }); console.log("fail:", await p.evaluate("window.FAIL"), "");
+if (process.env.MARKS) fs.writeFileSync(root + "/src/marks.json", await p.evaluate("JSON.stringify(FILM.marks)"));
 const tmp = fs.mkdtempSync(os.tmpdir() + "/peek"); let i = 0; const t0 = Date.now();
 for (const t of list.split(",").map(Number)) { const d = await p.evaluate((t) => { FILM.draw(ctx, t, 1); return cv.toDataURL("image/jpeg", 0.9); }, t); fs.writeFileSync(`${tmp}/${String(i++).padStart(3, "0")}.jpg`, Buffer.from(d.split(",")[1], "base64")); }
 console.log("ms/frame", (Date.now() - t0) / i); await b.close(); srv.close();

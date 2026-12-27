@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:"Space Grotesk";src:url(/assets/fonts/SpaceGrotesk.woff2) format("woff2");font-weight:300 700}</style><canvas id="cv" width="1920" height="1080"></canvas>
+<script src="/src/glyphs.js"></script><script src="/src/engine.js"></script><script src="/src/illos.js"></script><script src="/src/toon.js"></script>
+<script>const g=cv.getContext("2d");document.fonts.load('700 40px "Space Grotesk"').then(()=>{const P=K.P;g.fillStyle=P.sky;g.fillRect(0,0,1920,1080);
+K.suitcase(g,{x:220,y:480,face:{lx:0,ly:.3,brow:-.6,mouth:"sad"},hands:[[-130,-110],[130,-110]]});
+K.suitcase(g,{x:620,y:480,...K.run(1),face:{mouth:"scream",open:1.2,lx:-.9,brow:-.8,up:8}});
+K.suitcase(g,{x:1020,y:480,...K.leap(.3),face:{mouth:"grin",lx:.7}});
+K.suitcase(g,{x:1420,y:480,jaw:.8,face:{lx:.6},hands:[[-160,-200],[170,-150]]});
+K.suitcase(g,{x:1750,y:480,face:{shades:1,mouth:"smile",blush:1},hands:[[-150,-120],[140,-240]]});
+K.cloud(g,{x:260,y:800,face:{mouth:.6},t:1});K.cloud(g,{x:760,y:800,speed:1,face:{happy:1,mouth:0},t:2,sx:1.15,sy:.9});
+K.tab(g,{x:1150,y:930,label:"flights",ph:1});K.tab(g,{x:1430,y:930,label:"hotels?",ph:2.4,bite:1,col:P.pink,head:P.sun});K.app(g,{x:1720,y:850,ic:"plane",col:P.tomato});
+K.title(g,"37 tabs",560,1050,150,{warp:(u,v)=>[0,-.12*Math.sin(u*3.14),1+.5*u],wk:"a"});window.READY=1})</script>

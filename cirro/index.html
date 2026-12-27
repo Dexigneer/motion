@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1920, height=1080" />
-    <title>Cirro — one line</title>
+    <title>Cirro — Day 214</title>
     <script src="assets/vendor/gsap.min.js"></script>
     <style>
       @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk.woff2") format("woff2"); font-weight: 300 700; font-style: normal; }
@@ -15,16 +15,17 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="25.3" data-fps="60" data-width="1920" data-height="1080">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="27.9" data-fps="60" data-width="1920" data-height="1080">
       <!-- The whole film is drawn on one canvas by src/film.js as a pure function of time. -->
-      <canvas id="film" class="clip" data-start="0" data-duration="25.3" data-track-index="0" width="1920" height="1080" aria-label="Cirro. Trips that plan themselves."></canvas>
-      <!-- 128 BPM; swap the music file 1:1, SFX are a separate picture-locked stem (tools/make_audio.py) -->
-      <audio id="music" src="assets/music/cirro_v5_music.wav" data-start="0" data-duration="25.3" data-track-index="1" data-volume="0.72"></audio>
-      <audio id="sfx" src="assets/music/cirro_v5_sfx.wav" data-start="0" data-duration="25.3" data-track-index="2" data-volume="0.95"></audio>
+      <canvas id="film" class="clip" data-start="0" data-duration="27.9" data-track-index="0" width="1920" height="1080" aria-label="Cirro. Trips that plan themselves."></canvas>
+      <!-- 160 BPM; swap the music file 1:1, SFX are a separate picture-locked stem (tools/make_audio.py) -->
+      <audio id="music" src="assets/music/cirro_v6_music.wav" data-start="0" data-duration="27.9" data-track-index="1" data-volume="0.72"></audio>
+      <audio id="sfx" src="assets/music/cirro_v6_sfx.wav" data-start="0" data-duration="27.9" data-track-index="2" data-volume="0.95"></audio>
     </div>
     <script src="src/glyphs.js"></script>
     <script src="src/engine.js"></script>
     <script src="src/illos.js"></script>
+    <script src="src/toon.js"></script>
     <script src="src/film.js"></script>
     <script>
       (async () => {
@@ -33,12 +34,12 @@
         const ctx = document.getElementById("film").getContext("2d", { alpha: false });
         ctx.imageSmoothingQuality = "high";
         // more shutter samples where the camera or the tram really moves
-        const fast = [[0, 1.7], [2, 2.7], [3.3, 3.9], [4.6, 6.4], [7.4, 8.4], [9.9, 12.5], [14, 14.7], [17.5, 18.1], [19.3, 23.2]];
+        const fast = [[1.6, 5.8], [7.3, 8.8], [10.3, 11], [13.2, 22.4], [23, 25], [25.8, 26.5]];
         let now = -1; // motion blur only while exporting; preview stays light
-        const film = { get t() { return now; }, set t(v) { if (v === now) return; now = v; const r = window.__HF_VIRTUAL_TIME__ || window.__HF_EXPORT_RENDER_SEEK_CONFIG; FILM.draw(ctx, v, !r ? 1 : fast.some((f) => v >= f[0] && v <= f[1]) ? 14 : 5); } };
+        const film = { get t() { return now; }, set t(v) { if (v === now) return; now = v; const r = window.__HF_VIRTUAL_TIME__ || window.__HF_EXPORT_RENDER_SEEK_CONFIG; FILM.draw(ctx, v, !r ? 1 : fast.some((f) => v >= f[0] && v <= f[1]) ? 8 : 3); } };
         film.t = 0;
         const tl = gsap.timeline({ paused: true });
-        tl.fromTo(film, { t: 0 }, { t: 25.3, duration: 25.3, ease: "none" }, 0);
+        tl.fromTo(film, { t: 0 }, { t: 27.9, duration: 27.9, ease: "none" }, 0);
         window.__timelines = window.__timelines || {};
         window.__timelines["main"] = tl;
         if (window.__hfForceTimelineRebind) window.__hfForceTimelineRebind();

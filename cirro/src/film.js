@@ -1,431 +1,318 @@
-/* Cirro v5 — "One line". The same line runs, unbroken, from the first frame to the last. */
+/* Cirro v6 — "Day 214". A suitcase who was promised a trip, and the cloud who keeps the promise. */
 (function () {
-  const { W, H, B, C, clamp, lerp, p, io, io5, out, out5, in2, in3, back, smooth, spring, ring, hash, disc, box, poly, fill, word, tw, type, stroke, rope, at, toPath, cut, arc, memo } = E;
-  const { night, n1, n2, blue, sky, ice, frost } = C;
-  const TAU = Math.PI * 2;
-  let img = {};
+  const { W, H, clamp, lerp, p, io, io5, out, out5, in2, in3, back, smooth, spring, ring, hash, memo } = E, P = K.P, rrect = K.rrect, TAU = Math.PI * 2;
+  const B = 60 / 160; let img = {}; // 160 BPM
+  const T = { ping: 1.0, bolt: 1.62, hurdle: 2.72, apps: 3.75, cliff: 5.6, sign: 6.55, fall: 7.32, catch: 22 * B, vibe: 28 * B, eat: 10.93, boom: 13.3, slam: 59 * B, launch: 23.12, ram: 63 * B, roof: 65 * B, logo: 69 * B, END: 27.9 };
+  const GY = 870;
+  const pop = (t, a, f = 3, z = 0.36) => { const s = spring(t, a, f, z); return { s: Math.max(0.001, s), hide: t < a }; };
+  const slamIn = (t, a, d = 0.13) => { const k = p(t, a, d); return { s: lerp(1.9, 1, in2(k)) * (1 + 0.05 * ring(t, a + d, 6, 10)), hide: t < a }; };
+  const shake = (t, a, amp = 16) => (t > a ? [Math.sin(t * 91) * amp * Math.exp(-(t - a) * 11), Math.cos(t * 77) * amp * Math.exp(-(t - a) * 11)] : [0, 0]);
+  const band = (g, c, y0, y1) => { g.fillStyle = c; g.fillRect(-4000, y0, 30000, y1 - y0); };
 
-  // dotless i — the dot of the logo is a cloud
-  { const g = GLYPHS["i"], low = g.c.reduce((a, b) => (Math.max(...a.map((q) => q[1])) > Math.max(...b.map((q) => q[1])) ? a : b)); GLYPHS["ı"] = { w: g.w, c: [low] }; }
+  // =====================================================================
+  // ACT I — the room, the chase, the cliff (one continuous world)
+  // =====================================================================
+  const V = 1750;
+  const run = (d) => V * (d - 0.13 * (1 - Math.exp(-d / 0.13)));
+  const X0 = 1120, BRK = T.bolt + 0.45;
+  const X = (t) => (t < T.bolt ? X0 : t < T.cliff ? X0 + run(t - T.bolt) : X0 + run(T.cliff - T.bolt) + 330 * out(p(t, T.cliff, 0.566)));
+  const EDGE = X(T.cliff) + 40, WALL = 1996;
+  const camX = (t) => lerp(lerp(0, X(t) - 1240, smooth(p(t, T.bolt + 0.05, 0.55))), X(t) - 960, io(p(t, T.cliff - 0.1, 0.75)));
+  const hops = [[T.hurdle, 0.46, 300], [4.12, 0.4, 250], [4.66, 0.4, 260], [5.18, 0.36, 210]];
+  const hopY = (t) => { for (const [a, d, h] of hops) if (t > a && t < a + d) { const k = (t - a) / d; return { y: -4 * h * k * (1 - k), k }; } return null; };
+  const appT = (i) => T.apps + 0.06 + i * 0.135;
+  const appsI = ["plane", "bed", "sardine", "map", "cal", "card", "chat", "cam", "ticket", "tramfront", "sun", "brolly"];
+  const appX = (i) => { const hit = { 3: 4.32, 7: 4.86, 11: 5.36 }[i]; return hit ? X(hit) : X(appT(i)) + [420, -260, 560, 0, 300, -330, 640, 0, 380, -240, 520, 0][i]; };
+  const labels = ["flights?", "hotels", "flights 2", "maps", "tapas", "weather", "visa??", "reddit", "trains", "budget", "deals!!", "bars"];
+  const tabCol = [[P.cream, P.sky], [P.pink, P.sun], [P.white, P.mint], [P.cream, P.sun], [P.sky, P.cream]];
+  const horde = Array.from({ length: 26 }, (_, i) => ({ i, lane: i % 3, off: 250 + Math.floor(i / 3) * 205 + hash(i) * 110, sc: [0.78, 0.98, 1.28][i % 3], y: [-52, 0, 104][i % 3], ph: hash(i * 3) * 6 }));
 
-  // ---------- beat sheet (128 BPM) ----------
-  const T2 = 4.5 * B, T3 = 7.5 * B, T4 = 10 * B, DROP = 12 * B, T5 = 16.5 * B, T6 = 22 * B, T7 = 30 * B, T8 = 37.5 * B, T9 = 41.5 * B, T10 = 48 * B, END = 54 * B;
-  const DX = 2360, EX = 5000, EY = -300, HY = EY + 1240;
-
-  // paper letters hinge up out of the line; t0 per letter
-  const pop = (t, t0, f = 3.2, z = 0.34) => { const s = spring(t, t0, f, z); return { sy: s, sx: 1 + (1 - Math.min(1.25, s)) * 0.12 * (t > t0 ? 1 : 0), hide: t < t0 }; };
-
-  // =====================================================================================
-  // 01 · 37 tabs open.
-  // =====================================================================================
-  const rows = [{ n: 10, x: -34, y: 640 }, { n: 9, x: 58, y: 760 }, { n: 9, x: -20, y: 880 }, { n: 9, x: 84, y: 1000 }];
-  const tabProfile = [[0, 0], [12, -3], [17, -15], [21, -86], [27, -99], [40, -106], [154, -104], [166, -98], [171, -85], [176, -16], [179, -4], [192, 0]];
-  const tabPath = toPath([tabProfile.concat([[192, 6], [0, 6]])]);
-  const tabCols = [ice, sky, frost, blue, sky, ice, blue, frost];
-  const names = ["flights", "hotels", "tram 28", "tapas?", "sintra", "weather", "maps", "visa??", "trains", "bars", "fado", "beach", "pastéis", "car hire", "reddit", "sim card", "budget", "hotels 2", "flights 3", "packing"];
-  const ics = ["plane", "bed", "tramfront", "sardine", "museum", "sun", "map", "card", "tramfront", "chat", "ticket", "brolly", "cam", "card", "chat", "card", "cal", "bed", "plane", "ticket"];
-  const tabs = []; rows.forEach((r, ri) => { for (let i = 0; i < r.n; i++) tabs.push({ r: ri, i, x: r.x + i * 200 + (hash(ri * 9 + i) - 0.5) * 8, k: tabs.length }); });
-  const tabT = (k) => 0.05 + 1.5 * Math.pow(k / 36, 0.6);
-  const lineUp = (t) => (t < T2 + 0.3 ? lerp(640, 70, io(p(t, T2, 0.3))) : lerp(70, 236, spring(t, T2 + 0.3, 2.4, 0.3)));
-
-  function s1(g, t) {
-    // headline, wiped by the line as it rushes upwards
-    const topY = lineUp(t);
-    if (t < T2 + 0.3) {
-      const n = Math.min(37, tabs.filter((q) => t >= tabT(q.k)).length);
-      g.save(); g.beginPath(); g.rect(-400, -600, 2800, topY + 600); g.clip();
-      const last = tabT(Math.max(0, n - 1)), kick = 1 + 0.07 * Math.exp(-(t - last) * 16);
-      const s = String(n), w = tw(s, 470);
-      at(g, 110, 452, 0, 1, () => word(g, s, 0, 0, 470, ice, { fx: () => ({ sy: kick, sx: 2 - kick }) }));
-      word(g, "tabs open.", 110 + tw("37", 470) + 46, 452, 178, frost, { fx: (i) => pop(t, 0.42 + i * 0.03) });
-      g.restore();
-    }
-    // four rows of tabs, the line draws every edge
-    const wave = (x) => io(p(t, T2 - 0.12 + ((1920 - x) / 1920) * 0.12, 0.2));
-    const all = (t - 0.05) / 1.5 <= 0 ? 0 : Math.pow(clamp((t - 0.05) / 1.5), 1 / 0.6) * 36 + 1;
-    rows.forEach((r, ri) => {
-      const mine = tabs.filter((q) => q.r === ri), k0 = mine[0].k, prog = clamp(all - k0, 0, r.n);
-      if (prog <= 0) return;
-      const y = lerp(r.y + 260 * (1 - out5(p(t, tabT(k0) - 0.12, 0.35))) * (ri ? 1 : 0), topY, ri ? io(p(t, T2 - 0.02 + ri * 0.015, 0.24)) : t < T2 ? 0 : 1);
-      const bandH = 150 * (1 - io(p(t, T2, 0.2)));
-      if (bandH > 1) fill(g, box(0, 0, 1, 1), night), (g.fillStyle = ri % 2 ? n1 : n2), g.fillRect(-900, y, 4000, bandH + 200 * (ri === 3 ? 1 : 0));
-      const line = [[-900, y]];
-      mine.forEach((q, i) => {
-        const on = clamp(prog - i, 0, 1); if (on <= 0) return;
-        const hgt = spring(t, tabT(q.k), 4.2, 0.36) * (1 - wave(q.x)), col = tabCols[(q.k * 3 + ri) % 8], dark = col === blue;
-        g.save(); g.translate(q.x, y); g.scale(1, Math.max(0.001, hgt)); fill(g, tabPath, col);
-        const id = q.k % names.length;
-        at(g, 50, -51, (hash(q.k) - 0.5) * 0.2, 0.42, () => I[ics[id]](g, dark ? ice : night, dark ? sky : blue, dark ? n2 : col === sky ? n2 : n2));
-        type(g, names[id], 76, -43, names[id].length > 7 ? 20 : names[id].length > 5 ? 23 : 26, dark ? frost : night, 600);
-        g.restore();
-        tabProfile.forEach((v) => { if (v[0] / 192 <= on * 1.02) line.push([q.x + v[0], y + v[1] * Math.max(0, hgt)]); });
-      });
-      if (prog >= r.n || t > T2) line.push([2800, y]); else line.push([line[line.length - 1][0] + 6, y]);
-      stroke(g, line, 11, ice);
-    });
+  function sky(g, t, cx) { // the tomato internet
+    band(g, P.tomato, -3000, 3000);
+    // giant cursor cacti, two parallax layers
+    [[0.12, 0.85, P.brick, 900, 700], [0.32, 1.35, P.brick, 1300, 830]].forEach(([k, s, c, gap, y], L) => { const o = -cx * k; for (let i = -1; i < 14; i++) { const x = i * gap + o + L * 430 + cx; if (x - cx < -400 || x - cx > 2300) continue; g.save(); g.translate(x, y); g.rotate(-0.12 + hash(i + L) * 0.3); g.scale(s, s); g.fillStyle = c; g.beginPath(); [[0, -300], [0, -40], [56, -92], [100, 10], [140, -8], [96, -106], [172, -112]].forEach((q, j) => (j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.fill(); g.restore(); } });
+    // speed streaks
+    const v = t > T.bolt && t < T.cliff + 0.3 ? 1 : 0; if (v) for (let i = 0; i < 12; i++) { const L = 260 + hash(i) * 520, x = 2300 - ((t * (2400 + hash(i + 3) * 1800) + hash(i) * 3000) % 3400), y = 60 + hash(i * 7) * 640; g.fillStyle = i % 3 ? P.cream : P.sun; g.beginPath(); g.moveTo(cx + x, y); g.lineTo(cx + x + L, y - 4); g.lineTo(cx + x + L, y + 4); g.fill(); }
   }
 
-  // =====================================================================================
-  // 02 · 12 apps — a washing line
-  // =====================================================================================
-  const apps = ["plane", "bed", "sardine", "map", "cal", "card", "chat", "cam", "ticket", "tramfront", "sun", "brolly"];
-  const FL = T3 - 0.17; // fling
-  const sagY = (t, x) => { const q = 1 - Math.pow((x - 960) / 1000, 2); let s = 64 * out(p(t, T2 + 0.35, 0.3)); s += 110 * io(p(t, FL - 0.24, 0.2)); if (t > FL) s = 174 * Math.exp(-(t - FL) * 7) * Math.cos((t - FL) * 34); return s * q; };
-  const lineDown = (t) => lerp(0, 760 - 236, spring(t, FL + 0.03, 2.5, 0.36));
-  function s2(g, t) {
-    const y0 = lineUp(t), Y = (x) => y0 + sagY(t, x) + (t > FL ? lineDown(t) : 0);
-    // headline under the line
-    g.save(); g.beginPath(); g.moveTo(-20, 1400); const wipe = t < T2 + 0.3 ? lerp(1000, y0, io(p(t, T2 - 0.02 + 0.045, 0.24))) - Y(0) + 150 * (1 - io(p(t, T2, 0.2))) : 0; for (let x = -20; x <= 1960; x += 40) g.lineTo(x, Y(x) + wipe); g.lineTo(1960, 1400); g.clip();
-    const sink = t > FL + 0.06 ? 11000 * Math.pow(t - FL - 0.06, 2) : 0, drop = (o) => ({ fx: (i) => ({ dy: sink * (0.8 + hash(i + o) * 0.5), r: sink * 0.0005 * (hash(i + o + 3) - 0.5) }) });
-    word(g, "12", 100, 940, 520, sky, drop(1)); word(g, "apps.", 100 + tw("12", 520) + 80, 940, 400, frost, drop(5));
+  function face1(t) {
+    if (t < T.ping) { const b = t > 0.42 && t < 0.52 ? 0.1 : 0.62; return { open: b, ly: 0.55, lx: 0.1, mouth: "sad", brow: -0.7 }; }
+    if (t < 1.28) return { open: 0.95, lx: -1, ly: 0.3, mouth: "flat", brow: -0.3, up: 8 };
+    if (t < T.bolt + 0.05) return { open: 1.18, lx: -1, ly: 0.2, pupil: 8, mouth: "scream", brow: -1 };
+    const h = hopY(t); if (h) return { open: 1.1, lx: 0.8, ly: 0.7, mouth: "grit", brow: -0.4 };
+    if (t < T.cliff + 0.45) return { open: 1.05, lx: Math.sin(t * 5) > 0.2 ? -1 : 0.8, ly: 0, mouth: "scream", brow: -0.9 };
+    if (t < 6.3) return { open: 0.9, lx: 0.5, ly: 0, mouth: "smile", brow: 0.1 };
+    if (t < 6.62) return { open: 1.12, lx: 0.1, ly: 0.95 * smooth(p(t, 6.3, 0.1)), pupil: 11, mouth: "flat", brow: -0.4 };
+    if (t < T.fall) return { open: t > 6.98 && t < 7.07 ? 0.1 : 1.1, lx: 0, ly: -0.05, pupil: 8, mouth: "flat", brow: -0.9, up: 6 };
+    return { open: 1.25, lx: 0, ly: -0.6, pupil: 8, mouth: "scream", brow: -1, up: 10 };
+  }
+
+  function act1(g, t) {
+    const cx = camX(t); let sh = [0, 0]; [BRK].concat(appsI.map((_, i) => appT(i))).forEach((a) => { const s = shake(t, a, 9); sh[0] += s[0]; sh[1] += s[1]; });
+    g.save(); g.translate(-cx + sh[0], sh[1]);
+    if (t > T.bolt) sky(g, t, cx); 
+    // ---- room ----
+    if (cx < WALL + 60) {
+      g.fillStyle = P.night; g.fillRect(-300, -300, WALL + 300, 1700); g.fillStyle = P.dusk; g.fillRect(-300, GY - 4, WALL + 300, 700); K.line(g, [[-300, GY], [WALL, GY]], 11);
+      // skirting, picture nail, cobweb between handle and hook
+      K.line(g, [[-300, GY - 60], [WALL, GY - 60]], 6);
+      const bx = X(t), still = t < T.bolt; const wx = X0 + 30, wy = 474; g.globalAlpha = 1; if (t < T.bolt + 0.06) { [[1400, 330], [1425, 470], [1310, 250]].forEach((q, i) => K.line(g, [[wx + 14, wy + 6 + i * 4], [(wx + q[0]) / 2 + 10, (wy + q[1]) / 2 + 30], q], 4, P.cream)); K.line(g, [[1298, 362], [1318, 400], [1308, 446]], 4, P.cream); K.line(g, [[1350, 320], [1376, 384], [1366, 452]], 4, P.cream); }
+      K.ink(g, K.shape("hook", () => rrect(1282, 226, 170, 34, 8), true, 1), P.brick, 9, 0);
+      // window with a moon he never gets to see properly
+      K.ink(g, K.shape("win", () => [[236, 150 + 190], [470, 340], [470, 620], [236, 620]], false, 2), P.deep, 11, 0); K.oval(g, 392, 420, 34, 34, P.cream, 8, 0); K.line(g, [[353, 340], [353, 620]], 9); K.line(g, [[236, 480], [470, 480]], 9);
+      // door, later with a suitcase-shaped hole
+      const dx = 1560, broke = t > BRK; K.ink(g, K.shape("door", () => [[dx, 250], [dx + 250, 250], [dx + 250, GY], [dx, GY]], false, 2), P.brick, 12, 0); if (!broke) { K.ink(g, K.shape("dp1", () => [[dx + 36, 296], [dx + 214, 296], [dx + 214, 520], [dx + 36, 520]], false, 2), null, 8); K.oval(g, dx + 34, 600, 15, 15, P.sun, 8, 0); } else { K.star(g, dx + 125, 650, 190, 9, P.tomato, 0.2, 0.74, 12); }
+    }
+    if (cx > WALL - 2200) { K.ink(g, K.shape("wall", () => [[WALL, -300], [WALL + 46, -300], [WALL + 46, 1400], [WALL, 1400]], false, 0), P.cream, 11, 0); }
+    // ---- ground outside + cliff ----
+    if (t > T.bolt) {
+      g.save(); g.beginPath(); g.rect(WALL + 46, GY - 200, EDGE - WALL - 46, 1600); g.clip(); g.fillStyle = P.sun; g.fillRect(WALL, GY, 20000, 900); for (let x = Math.floor((cx - 200) / 300) * 300; x < cx + 2200; x += 300) K.ink(g, K.svgDash || (K.svgDash = new Path2D("M0 0L150 0L138 26L-12 26Z")), null, 0), g.save(), g.translate(x, GY + 84), (g.fillStyle = P.amber), g.fill(K.svgDash), g.restore(); K.line(g, [[WALL, GY], [EDGE, GY]], 13); g.restore();
+      if (EDGE < cx + 2200) { K.line(g, [[EDGE, GY], [EDGE - 26, GY + 60], [EDGE + 6, GY + 130], [EDGE - 34, GY + 230], [EDGE - 34, 1500]], 13); [[90, 130], [190, 250], [60, 200]].forEach(([a, b]) => K.line(g, [[EDGE - a, GY + b], [EDGE - a - 70, GY + b + 8]], 9)); }
+      // the cookie hurdle
+      const hx = X(T.hurdle + 0.23); if (Math.abs(hx - cx - 960) < 1500) { const fell = in2(p(t, T.hurdle + 0.42, 0.2)); g.save(); g.translate(hx, GY); g.rotate(fell * 1.3); [-150, 150].forEach((q) => K.line(g, [[q, 0], [q, -60]], 16)); K.ink(g, K.shape("cookie", () => rrect(-250, -206, 500, 150, 24), true, 2), P.cream, 11, 4); K.text(g, "Accept cookies?", 0, -138, 50, P.ink, 700, "center"); K.ink(g, K.shape("ck1", () => rrect(-190, -118, 170, 46, 12), true, 1), P.mint, 7, 0); K.ink(g, K.shape("ck2", () => rrect(10, -118, 180, 46, 12), true, 1), P.pink, 7, 0); K.text(g, "sure", -105, -84, 30, P.ink, 700, "center"); K.text(g, "also sure", 100, -84, 30, P.ink, 700, "center"); g.restore(); }
+    }
+    // ---- lettering is part of the landscape ----
+    if (t > 2.1 && t < 3.75) { const a = out5(p(t, 2.1, 0.32)), b = in3(p(t, 3.4, 0.32)); K.title(g, "37 tabs", cx + lerp(2100, 560, a) - (t - 2) * 60 - b * 2400, 420, 400, { fill: P.cream, wk: "w37", warp: (u, v) => [v * 0.1, 0, 1 + 0.22 * u], fx: (i) => ({ r: ring(t, 2.26 + i * 0.02, 3.4, 5) * 0.16, dy: -Math.abs(Math.sin((t - 2.42) * 16 + i * 0.7)) * 14 * p(t, 2.42, 0.2) }) }); }
+    if (t > T.apps && t < 5.7) { const b = in3(p(t, 5.24, 0.34)); K.title(g, "12 apps", cx + 520 - (t - T.apps) * 50 - b * 2500, 400, 390, { fill: P.sun, wk: "w12", warp: (u, v) => [0, -0.08 * Math.sin(u * 3.14), 1], fx: (i) => { const a = T.apps + i * 0.045, k = p(t, a, 0.16); return { hide: k <= 0, dy: -900 * (1 - in2(k)), sy: 1 - 0.3 * Math.exp(-Math.pow((t - a - 0.18) / 0.05, 2)), s: 1, r: (hash(i) - 0.5) * 0.14 }; } }); }
+    // ---- apps rain ----
+    if (t > T.apps && t < T.cliff + 1.4) appsI.forEach((ic, i) => { const a = appT(i), k = p(t, a - 0.24, 0.24); if (k <= 0) return; const x = appX(i), y = GY - 60, land = k >= 1, stomp = { 3: 4.32, 7: 4.86, 11: 5.36 }[i], q = 1 - 0.42 * (land ? Math.exp(-(t - a) * 12) * Math.cos((t - a) * 30) : 0) - (stomp && t > stomp ? 0.5 * Math.exp(-(t - stomp) * 9) : 0); if (!land) for (let j = -1; j < 2; j++) K.line(g, [[x + j * 40 + 260 * (1 - k), y - 900 * (1 - k) - 120], [x + j * 40 + 320 * (1 - k) + 50, y - 900 * (1 - k) - 330]], 9, P.cream); else K.puff(g, x, GY - 10, 150, p(t, a, 0.34)); K.app(g, { x: x + 260 * (1 - k), y: y - 900 * (1 - k) + (1 - q) * 70, r: land ? (hash(i + 2) - 0.5) * 0.5 : t * 9, ic, col: [P.deep, P.mint, P.brick, P.dusk][i % 4], sy: q, sx: 1 / Math.sqrt(Math.max(0.3, q)), s: 1.05 }); });
+    // ---- the horde ----
+    const sorted = horde; const drawTab = (h) => {
+      const start = T.ping + 0.18 + h.i * 0.035; let x, y = GY + h.y, r = 0, s = h.sc, ph = t * 22 + h.ph, bite = 0.5 + 0.5 * Math.sin(t * 17 + h.ph);
+      if (t < start) return; const gap = h.off + 700 * (1 - out(p(t, T.bolt, 1.5))) - 70 * p(t, 2.2, 3);
+      const born = 470 + (h.i % 6) * 34; const chase = X(t) - gap; const out0 = p(t, start, 0.3);
+      if (t < T.bolt + 0.1 && h.i < 14) { x = lerp(born, born + 60 + (h.i % 5) * 52, out0); y = GY + h.y * 0.4 - Math.sin(out0 * Math.PI) * 260 - Math.abs(Math.sin(t * 13 + h.ph)) * 26; s = h.sc * 0.62 * back(out0); x = lerp(x, chase, in2(p(t, T.bolt - 0.04, 0.14))); } else if (t < T.bolt + 0.1) return;
+      else { x = chase; s = lerp(h.sc * 0.62, h.sc, p(t, T.bolt + 0.1, 0.5)); y -= Math.abs(Math.sin(ph / 2)) * 34; }
+      const lim = EDGE - 120 - h.off * 0.5; if (x > lim) { const over = p(t, T.cliff + 0.1 + h.off * 0.00016, 0.3); x = lim + (h.i % 4 === 0 ? 30 : 0); y = GY + h.y; ph = h.ph; r = -0.3 * Math.sin(over * Math.PI) + ring(t, T.cliff + 0.2, 3, 4) * 0.12; bite = 0.1; }
+      if (x - cx < -350 || x - cx > 2300) return; const c = tabCol[h.i % 5]; K.tab(g, { x, y, s, r: r + (t > T.bolt && x < lim ? 0.12 : 0), ph, bite, col: c[0], head: c[1], label: labels[h.i % 12] });
+    };
+    sorted.filter((h) => h.lane === 0).forEach(drawTab); sorted.filter((h) => h.lane === 1).forEach(drawTab);
+    // phone
+    if (cx < 1300) { const b = t > T.ping ? Math.sin(t * 90) * 5 * (t < T.bolt ? 1 : 0) : 0; g.save(); g.translate(470 + b, GY - 6); g.rotate(-0.06); K.ink(g, K.shape("phone", () => rrect(-66, -26, 132, 32, 10), true, 1), t > T.ping ? P.sun : P.ink, 9, 0); if (t > T.ping) [-60, 0, 60].forEach((q) => K.line(g, [[q, -48], [q * 1.4, -48 - 40 - 20 * Math.sin(t * 40)]], 9, P.sun)); g.restore(); }
+    // ---- our hero ----
+    const h = hopY(t), hx = X(t); let y = GY, pose, sq = 1, spin = 0;
+    if (t < T.bolt) { const sigh = Math.sin(clamp((t - 0.55) / 0.5) * Math.PI) * 0.09, jump = t > 1.28 ? ring(t, 1.28, 3.4, 5) : 0; sq = 1 - sigh + jump * 0.22 - 0.2 * in2(p(t, T.bolt - 0.14, 0.14)); y = GY - Math.max(0, Math.sin(clamp((t - 1.28) / 0.2) * Math.PI)) * 90; pose = { hands: t > 1.28 ? [[-168, -330], [168, -330]] : [[-128, -96, -10], [128, -96, 10]] }; if (t > T.bolt - 0.16) pose = { ...pose, r: -0.24, hands: [[-60, -190], [150, -230]] }; }
+    else if (h) { y = GY + h.y; pose = K.leap(h.k); sq = 1 + 0.14 * Math.cos(h.k * TAU); }
+    else { const slow = t > T.cliff ? 1 - p(t, T.cliff + 0.1, 0.6) : 1; const ph = t < T.cliff ? t * 27 : T.cliff * 27 + 27 * ((t - T.cliff) - Math.max(0, t - T.cliff - 0.1) ** 2 * 0.72); pose = slow > 0.02 ? K.run(ph) : { feet: [[-40, 6, 0.2], [46, 6, 0.2]], hands: [[-130, -120, -20], [130, -120, 20]] }; if (slow > 0.02 && t > T.cliff) pose.r *= slow; for (const [a, d] of hops) if (t > a + d) sq -= 0.24 * Math.exp(-(t - a - d) * 14); }
+    let sg = 0; if (t > T.sign && t < 8.2) { sg = spring(t, T.sign, 3.2, 0.4); pose.hands = [[-126, -110 + ring(t, 6.95, 9, 6) * 8, -20], [128, lerp(-120, -300, clamp(sg)), 26]]; }
+    if (t > T.fall) { const d = t - T.fall; y += 2300 * d * d; sq = 1 + 0.4 * p(t, T.fall, 0.12); pose = { feet: [[-60, 30, 0.6], [60, 30, 0.6]], hands: [[-130, -380], [128, -390]] }; }
+    if (t < T.bolt + 0.02 || h || t < T.cliff) { g.fillStyle = hx < WALL ? P.night : P.amber; g.beginPath(); g.ellipse(hx, GY + 6, 120 * (h ? 1 + h.y / 700 : 1), 16, 0, 0, 7); g.fill(); }
+    // running smear dust
+    if (t > T.bolt + 0.05 && t < T.cliff) for (let i = 0; i < 5; i++) { const a = Math.floor(t * 12) / 12 - i * 0.083; if (a > T.bolt && !hopY(a) && X(a) > WALL) K.puff(g, X(a) - 60, GY - 16, 74, clamp((t - a) / 0.42), P.cream); }
+    if (sg) { const d = Math.max(0, t - T.fall - 0.17), sy = GY - 300 + 2300 * d * d; g.save(); g.translate(hx + 134, sy); g.rotate(0.05 + (1 - sg) * 0.6 + d); g.scale(clamp(sg, 0.01, 1.2), clamp(sg, 0.01, 1.2)); K.line(g, [[0, 24], [6, -120]], 24); K.line(g, [[0, 24], [6, -120]], 10, P.amber); K.ink(g, K.shape("signb", () => [[-250, -364], [276, -372], [282, -116], [-244, -106]], false, 3), P.cream, 13, 4); K.title(g, "0 plan.", 16, -190, 150, { fill: P.tomato, align: "c", lw: 7, ex: [6, 8] }); g.restore(); }
+    K.suitcase(g, { x: hx, y, s: 1.12, sq, spin, t, face: face1(t), ...pose });
+    if (t > 6.68 && t < T.fall) { const k = (t - 6.68) * 1.7; K.ink(g, K.shape("drop", () => [[0, -30], [15, 2], [0, 18], [-15, 2]], true, 0.5), null, 0); g.save(); g.translate(hx + 104, GY - 340 + k * 60); g.fillStyle = P.sky; K.ink(g, K.shape("drop", () => [[0, -30], [15, 2], [0, 18], [-15, 2]], true, 0.5), P.sky, 7, 0); g.restore(); }
+    sorted.filter((h) => h.lane === 2).forEach(drawTab);
+    // door planks
+    if (t > BRK - 0.02 && t < BRK + 0.8) for (let i = 0; i < 9; i++) { const d = t - BRK; g.save(); g.translate(1690 + (900 + hash(i) * 1500) * d, 640 - (900 * hash(i + 4) + 200) * d + 1900 * d * d); g.rotate(d * (hash(i) * 24 - 10)); K.ink(g, K.shape("pl" + (i % 3), () => [[-60 - (i % 3) * 14, -16], [62, -20], [54, 18], [-52, 14]], false, 4), P.brick, 9, 0); g.restore(); }
     g.restore();
-    if (t > T2 + 0.28) {
-      const pts = []; for (let x = -40; x <= 1960; x += 40) pts.push([x, Y(x)]); stroke(g, pts, 11, ice);
-    }
-    apps.forEach((n, i) => {
-      const t0 = T2 + 0.26 + i * 0.022, k = out5(p(t, t0, 0.62)); if (k <= 0) return;
-      const x = 124 + i * 152 + (1 - k) * 2100, v = Math.pow(1 - p(t, t0, 0.62), 4);
-      let y = Y(clamp(x, 0, 1920)), r = v * 0.75 - ring(t, t0 + 0.42, 2.1 + hash(i) * 0.4, 3.4) * 0.34, s = 1;
-      if (t > FL) { const d = t - FL; y = 236 + 174 * (1 - Math.pow((x - 960) / 1000, 2)) - (2500 + hash(i + 5) * 900) * d; r += (hash(i + 2) - 0.5) * 16 * d; }
-      const cols = [[frost, blue, n2, ice], [n2, ice, sky, sky], [ice, sky, night, blue], [night, blue, sky, ice]][i % 4];
-      g.save(); g.translate(x, y); g.rotate(r);
-      fill(g, box(-65, 10, 130, 134, 14, i + 3, 1.8), [n2, sky, blue, frost][i % 4]);
-      at(g, 0, 78, 0, 0.98, () => I[n](g, ...[[frost, sky, night], [night, n2, frost], [frost, ice, night], [blue, n2, sky]][i % 4]));
-      [-36, 36].forEach((q, j) => fill(g, box(q - 6, -14, 12, 38, 2, i + j, 0.8), ice)); g.restore();
-    });
+    // opening caption (screen space)
+    const ck = t < 0.1 ? 1 : 1 - in3(p(t, BRK - 0.02, 0.14)); K.caption(g, ["Day 214 of", "“we should go somewhere.”"], 96, 84, 64, { k: ck, r: -0.018 });
+    if (t < 0.12) { /* starts on a full frame, no fade */ }
   }
 
-  // =====================================================================================
-  // 03 · 0 plan. → Meet → cirro : one loop running through the line
-  // =====================================================================================
-  const LY = 760, BL = LY - 5, SZ = 520, LOOP = 170, MS = 640;
-  const X0 = 252, planX = X0 + 176, S0 = T3 + 0.02;
-  const CZ = 590, CX = 150, OR = (0.486 * CZ + 10 - 78) / 2;
-  const cirrEnd = CX + tw("cırr", CZ), SO = cirrEnd + 14 + OR + 39;
-  const A1 = T4, A2 = DROP - 0.2, A3 = DROP + 0.17;
-  const loopS = (t) => {
-    if (t < A1) return lerp(-420, X0, spring(t, S0, 1.9, 0.82)) - 60 * smooth(p(t, A1 - 0.2, 0.2));
-    if (t < A2) return lerp(X0 - 60, 2300, io(p(t, A1, 0.66)));
-    if (t < A3) return lerp(2300, -140, io(p(t, A2, 0.37)));
-    return lerp(-140, SO, spring(t, A3, 1.5, 0.62));
-  };
-  const crossAt = (x, a, b, dir) => { for (let t = a; t < b; t += 0.004) if (dir > 0 ? loopS(t) >= x : loopS(t) <= x) return t; return b; };
-  let cr = null;
-  const layoutX = (s, x, size) => { const o = []; let c = x; for (const ch of s) { const w = GLYPHS[ch].w * size; o.push(c + w / 2); c += w - 0.035 * size; } return o; };
-  const crosses = () => (cr = cr || {
-    plan: layoutX("plan.", planX, SZ).map((x) => crossAt(x, A1, A2, 1)),
-    meetIn: layoutX("Meet", 104, MS).map((x) => crossAt(x + 40, A1, A2, 1)),
-    meetOut: layoutX("Meet", 104, MS).map((x) => crossAt(x - 260, A2, A3, -1)),
-    cirr: layoutX("cırr", CX, CZ).map((x) => crossAt(x, A3, A3 + 1, 1)),
-  });
-
-  function wordmark(g, t, times, ink, x, y) {
-    word(g, "cırr", x, y, CZ, ink, { fx: (i) => pop(t, times[i], 2.8, 0.3) });
-    const ix = layoutX("cırr", x, CZ)[1], tc = times[1] + 0.16, k = spring(t, tc, 2.6, 0.3);
-    if (t > tc) at(g, ix, y - 0.486 * CZ - 84 - (1 - k) * 260, (1 - k) * 0.6, 1.62 * clamp(k * 1.4), () => I.cloud(g, ink));
+  // =====================================================================
+  // the fall → the catch
+  // =====================================================================
+  function fall(g, t) {
+    const k = t - T.fall - 0.36; band(g, P.ink, -50, 1200);
+    for (let i = 0; i < 26; i++) { const x = hash(i * 3) * W, L = 200 + hash(i) * 500, y = 1500 - ((t * (3000 + hash(i + 9) * 2200) + hash(i * 5) * 2600) % 2700); g.fillStyle = i % 4 ? P.dusk : P.tomato; g.fillRect(x, y, 8, L); }
+    for (let i = 0; i < 6; i++) { const y = 1500 - ((t * 1100 + i * 460) % 2600); (i % 2 ? K.tab : K.app)(g, { x: 200 + i * 310 + (i > 2 ? 160 : -60), y, r: t * (3 + i) * (i % 2 ? 1 : -1), s: 0.62, ic: appsI[i], col: [P.deep, P.cream, P.mint, P.pink, P.brick, P.cream][i], head: P.sun, label: labels[i], ph: t * 20, bite: 1 }); }
+    "aaaaaaaa".split("").forEach((c, i) => { const yy = 330 - i * 74 + 40, x = 960 + Math.sin(t * 13 - i * 0.7) * (12 + i * 9); K.title(g, "a", x, yy, 150 - i * 11, { align: "c", fill: i % 2 ? P.sun : P.cream, lw: 8, ex: [5, 7] }); });
+    K.suitcase(g, { x: 960, y: 830 - 60 * p(k, 0, 0.5), s: 1.12, spin: k * 7.5, sq: 1.08, t, face: { open: 1.25, pupil: 8, ly: -0.3, lx: Math.sin(t * 20), mouth: "scream", brow: -1 }, feet: [[-90 + Math.sin(t * 30) * 40, -30, 0.8], [90, -40 + Math.cos(t * 30) * 40, -0.8]], hands: [[-180, -250 + Math.sin(t * 33) * 60], [180, -250 + Math.cos(t * 31) * 60]] });
+    // here he comes
+    const c = p(t, T.catch - 0.2, 0.2); if (c > 0) K.cloud(g, { x: 960, y: lerp(1500, 905, out(c)), s: 1.35, t, sx: 0.82, sy: 1.22, face: { mouth: 0.9 } });
   }
 
-  function s3(g, t) {
-    const c = crosses(), s = loopS(t), ddrop = t > A2;
-    // the ice sheet comes in behind the returning loop
-    if (ddrop) {
-      const e = t < A3 ? s : -900;
-      g.fillStyle = ice; g.beginPath(); g.moveTo(e, -200); for (let i = 0; i <= 8; i++) g.lineTo(e + (hash(i + 3) - 0.5) * 26, -60 + i * 150); g.lineTo(e, 1300); g.lineTo(2080, 1300); for (let i = 8; i >= 0; i--) g.lineTo(2080 + (hash(i + 30) - 0.5) * 30, -60 + i * 150); g.lineTo(2080, -200); g.fill();
-      // slow paper clouds
-      const d = (t - A3) * 26;
-      [[1640, 250, 4.2, 0.16], [1840, 520, 2.6, 0.24], [1310, 130, 1.7, 0.3]].forEach((q, i) => { const k = spring(t, A3 + q[3], 2, 0.4); if (k > 0) at(g, q[0] - d * (i + 1) * 0.5, q[1] + (1 - k) * -500, 0, q[2], () => I.cloud(g, i === 1 ? frost : sky)); });
-    }
-    const lineY = (x) => (t < T3 + 0.9 ? lerp(236 + sagY(t, x), 760, 0) + lineDown(t) - 760 + 0 : 0) + ring(t, DROP + 0.05, 6, 6) * 16 * Math.sin((x / 1920) * Math.PI * 2);
-    // words
-    if (t < A2) {
-      g.save(); if (t > A1) { g.beginPath(); g.rect(s, -400, 4000, 2000); g.clip(); }
-      word(g, "plan.", planX, BL, SZ, frost, { fx: (i) => { const near = t > A1 ? smooth(clamp(1 - (c.plan[i] - t) / 0.09)) : 0; return { ...pop(t, S0 + 0.12 + i * 0.045), r: near * 0.1, dx: near * 26 }; } }); g.restore();
-    }
-    g.save(); if (t < A3) { g.beginPath(); g.rect(-900, -400, s + 900, 2000); g.clip(); }
-    if (t >= A1 && t < A3) word(g, "Meet", 104, BL, MS, t > A2 ? frost : frost, { fx: (i) => (t < c.meetOut[i] ? pop(t, c.meetIn[i], 3, 0.36) : { hide: true }) }); g.restore();
-    const settled = t > A3 ? io(p(t, A3 + 0.12, 0.34)) : 0;
-    const L = t < A1 ? LOOP * Math.min(1, spring(t, S0, 2.2, 0.6)) : t < A3 ? lerp(LOOP, 120, p(t, A2, 0.3)) + 34 * Math.sin(p(t, A1, 0.66) * Math.PI) : lerp(120, 150, settled);
-    const zero = t < A1 + 0.1 ? io(p(t, S0 + 0.1, 0.26)) * (1 - smooth(p(t, A1 - 0.16, 0.22))) : 0;
-    const base = { x0: -900, x1: 2080, y: LY, s, L: Math.max(0, L), thin: 11, thick: lerp(lerp(54, 66, zero), 78, settled), round: Math.max(settled, zero), R: zero > 0 ? 152 : OR * (1 + 0.02 * ring(t, A3 + 0.5, 4, 5)), Rx: zero > 0 ? 106 : 0, cy: zero > 0 ? BL + 5 - 33 - 152 : BL + 5 - 39 - OR, yf: lineY };
-    if (ddrop && t < A3) {
-      g.save(); g.beginPath(); g.rect(-900, -200, s + 900, 1600); g.clip(); rope(g, { ...base, color: ice }); g.restore();
-      g.save(); g.beginPath(); g.rect(s, -200, 3000, 1600); g.clip(); rope(g, { ...base, color: night }); g.restore();
-    } else rope(g, { ...base, color: ddrop ? night : ice });
-    if (t > A3) {
-      wordmark(g, t, c.cirr, night, CX, BL);
-      g.save(); g.beginPath(); g.rect(-100, LY + 6, 2100, 400); g.clip();
-      let x = CX + 8; "trips that plan themselves.".split(" ").forEach((w2, i) => { const k = back(p(t, DROP + 0.62 + i * 0.07, 0.4), 1.6); g.font = '500 70px "Space Grotesk"'; type(g, w2, x, LY + 104 - (1 - k) * 120, 70, night, 500); g.font = '500 70px "Space Grotesk"'; x += g.measureText(w2 + " ").width; });
-      g.restore();
-    }
+  // flat waves that spread from the action: cloud-shaped, burst-shaped or button-shaped
+  const cloudP = () => memo("cp", () => { const d = new Path2D(); K.cloudPts().forEach((q, i) => (i ? d.lineTo(q[0], q[1] + 10) : d.moveTo(q[0], q[1] + 10))); d.closePath(); return d; });
+  const burstP = () => memo("bp", () => { const d = new Path2D(), n = 15; for (let i = 0; i < n * 2; i++) { const a = (i / n) * Math.PI, k = i % 2 ? 128 : 176 + hash(i) * 40; d[i ? "lineTo" : "moveTo"](Math.cos(a) * k, Math.sin(a) * k); } d.closePath(); return d; });
+  const ovalP = () => memo("ov", () => { const d = new Path2D(); d.ellipse(0, 0, 200, 96, 0, 0, 7); return d; });
+  const waves = (g, x, y, a, b, f, path, step = 1.25) => { const n = 12, fl = Math.floor(f), fr = f - fl; for (let i = n; i >= 0; i--) { const s = (i + fr) * step; g.fillStyle = (((i - fl) % 2) + 2) % 2 ? a : b; if (i === n) g.fillRect(-300, -300, 2600, 1800); if (s < 0.02) continue; g.save(); g.translate(x, y); g.scale(s, s); g.fill(path); g.restore(); } };
+
+  // Cirro + rider as one unit
+  function duo(g, x, y, s, t, o = {}) {
+    const b = o.b || 0; // compression 0..1
+    if (!o.solo) K.suitcase(g, { x: x + (o.rx || 10) * s * (o.dir || 1), y: y - (118 - b * 70) * s + (o.ry || 0), s: s * 0.92, dir: o.dir || 1, sq: 1 - b * 0.22, t, face: o.face || { mouth: "grin", lx: 0.7 }, ...(o.pose || { feet: [[-34, 12, 0], [60, 8, -0.3]], hands: [[-150, -300 + Math.sin(t * 14) * 20], [150, -320 + Math.cos(t * 14) * 20]] }) });
+    K.cloud(g, { x, y, s, t, dir: o.dir || 1, r: o.r || 0, sx: 1 + b * 0.26, sy: 1 - b * 0.34, speed: o.speed, face: o.cface || { mouth: 0.7 } });
   }
 
-  // =====================================================================================
-  // 05 · Describe the vibe.
-  // =====================================================================================
-  const SY = 610, SH = 164, PX = DX + 960, FOLD = T6 - 0.36, FLY = T6 + 0.02;
-  const VZ = () => memo("vz", () => 1560 / tw("Describe the vibe.", 1));
-  const prompt = "5 days in Lisbon. Food, sun, no museums.", TY = T5 + 0.52, CPS = 34;
-  function s5(g, t) {
-    const head = lerp(2080, DX + 1740, io(p(t, T5 - 0.3, 0.75)));
-    // the line steps down off the ice sheet and threads the paper strip
-    const L = []; const hx = lerp(Math.min(head, DX + 2100), PX, io(p(t, FOLD, 0.2))); for (let x = 2070; x <= hx; x += 20) L.push([x, lerp(LY, SY, smooth(p(x, 2070, 330)))]);
-    if (t < FLY && L.length > 1) stroke(g, L, 11, ice);
-    word(g, "Describe the vibe.", DX + 180, SY - SH / 2 - 40, VZ(), frost, { fx: (i) => { if (t < FLY + 0.02 + i * 0.012) return { ...pop(t, T5 - 0.02 + i * 0.022), color: i > 12 ? sky : frost }; const d = t - (FLY + 0.02 + i * 0.012); return { dx: 900 * d * (0.6 + hash(i)), dy: -700 * d + 3400 * d * d, r: (hash(i) - 0.3) * 9 * d, color: i > 12 ? sky : frost }; } });
-    // illustrated keywords pop out of what is being typed
-    const vib = [[6, "cal", 330, [frost, sky, blue]], [16, "tramfront", 672, [frost, sky, n2]], [22, "sardine", 1010, [ice, sky, night]], [27, "sun", 1322, [frost, sky, blue]], [39, "museum", 1622, [sky, blue, night]]];
-    vib.forEach(([n, id, x, col], i) => {
-      const t0 = TY + n / CPS; if (t < t0) return;
-      const k = spring(t, t0, 3, 0.3); let y = 866 - (1 - k) * 190, r = (1 - k) * (i % 2 ? 0.7 : -0.7) + Math.sin(t * 3 + i) * 0.03, s = 2.15 * clamp(k, 0, 1.3), dx = 0;
-      if (id === "museum") { const d = Math.max(0, t - (t0 + 0.24)); dx = 560 * d; y += -420 * d + 3000 * d * d; r += 5 * d; }
-      const d = Math.max(0, t - (FOLD - 0.02 + i * 0.03)); y += -300 * d + 4200 * d * d; r += d * (i % 2 ? 4 : -4);
-      at(g, DX + x + dx, y, r, s, () => (id === "sun" ? I.sun(g, ...col, t * 1.2) : I[id](g, ...col)));
-    });
-    // paper strip → folded dart
-    if (t < FLY) {
-      const u = clamp((head - DX - 180) / 1560), f = io(p(t, FOLD, 0.2)), m = back(p(t, FOLD + 0.18, 0.22), 1.4);
-      if (u > 0 && f < 1) {
-        const w = lerp(1560 * u, 420, f), x = lerp(DX + 180, PX - 210, f);
-        fill(g, memo("strip", () => toPath([[[0, 3], [0.22, 0], [0.5, 4], [0.8, 1], [1, 3], [0.996, 90], [1, 161], [0.7, 164], [0.4, 160], [0.15, 163], [0, 160], [0.004, 80]].map((q) => [q[0], q[1]])])) && (() => { const q = new Path2D(); q.addPath(memo("strip"), new DOMMatrix([w, 0, 0, 1, x, SY - SH / 2])); return q; })(), ice);
-        if (f > 0) { g.fillStyle = sky; const n = 4; for (let i = 0; i < n; i += 2) g.fillRect(x + (w / n) * i, SY - SH / 2 + 3, w / n, SH - 5); }
-        const n = Math.floor(clamp((t - TY) * CPS, 0, prompt.length));
-        if (f < 0.25) { g.save(); g.beginPath(); g.rect(x, 0, w, 1080); g.clip(); type(g, prompt.slice(0, n), DX + 232, SY + 22, 68, night, 600); g.font = '600 68px "Space Grotesk"'; const cw = g.measureText(prompt.slice(0, n)).width; if (u > 0.98 && (n < prompt.length || (t * 3) % 1 < 0.55)) { g.fillStyle = blue; g.fillRect(DX + 238 + cw, SY - 44, 9, 86); } g.restore(); }
-      }
-      if (f >= 1) dart(g, PX, SY, 0, m);
-    }
-  }
-  function dart(g, x, y, r, m, s = 1) {
-    const mix = (a, b) => a.map((q, i) => [lerp(q[0], b[i][0], m), lerp(q[1], b[i][1], m)]);
-    const pl = (q, c) => { g.fillStyle = c; g.beginPath(); q.forEach((v, i) => (i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]))); g.fill(); };
-    g.save(); g.translate(x, y); g.rotate(r); g.scale(s, s);
-    pl(mix([[-210, -80], [210, -80], [-210, 0]], [[-150, -78], [176, -4], [-92, 4]]), sky);
-    pl(mix([[-210, 80], [210, 80], [210, -80]], [[-104, 6], [176, -4], [-66, 62]]), blue);
-    pl(mix([[-210, 80], [210, -80], [-210, -80]], [[-178, 46], [176, -4], [-96, 2]]), frost);
-    g.restore();
+  const swapX = (t) => lerp(1540, 430, io(p(t, T.vibe - 0.08, 0.46)));
+  function meet(g, t) {
+    const d = t - T.catch; waves(g, lerp(960, 1540, io(p(t, T.catch + 0.1, 0.42))), 700, P.sky, P.ice, d * 1.5, cloudP());
+    // the night bursts open
+    const o = p(t, T.catch, 0.2); if (o < 1) { g.save(); g.beginPath(); g.rect(-10, -10, 1940, 1100); const n = 14; for (let i = 0; i <= n * 2; i++) { const a = (-i / (n * 2)) * TAU, r = lerp(200, 2300, out(o)) * (i % 2 ? 0.7 : 1); (i ? g.lineTo : g.moveTo).call(g, 960 + Math.cos(a) * r, 760 + Math.sin(a) * r); } g.closePath(); g.fillStyle = P.ink; g.fill("evenodd"); g.restore(); }
+    const cxr = swapX(t), knock = (x0) => { for (let q = T.vibe - 0.1; q < T.vibe + 0.5; q += 0.006) if (swapX(q) < x0) return q; return 99; };
+    const kn = (key, x0, i) => { const a = memo(key + i, () => knock(x0)); if (t < a) return {}; const e = t - a; return { dx: -900 * e, dy: -1900 * e + 3600 * e * e, r: -9 * e * (0.5 + hash(i)) }; };
+    K.title(g, "Meet", 124, 318, 230, { fill: P.cream, fx: (i) => ({ ...slamIn(t, T.catch + 0.2 + i * 0.03), ...kn("m", 200 + i * 130, i) }) });
+    K.title(g, "Cirro", 104, 752, 500, { fill: P.white, exCol: P.deep, lw: 19, ex: [26, 34], wk: "cir", warp: (u, v) => [0, 0.05 * Math.cos(u * 6.28), 1 + 0.14 * Math.abs(u - 0.5) * 2], fx: (i) => ({ ...slamIn(t, T.catch + 0.42 + i * 0.055), ...kn("c", 260 + i * 240, i) }) });
+    K.caption(g, ["trips that plan themselves."], 118, 850, 58, { k: back(p(t, T.catch + 0.95, 0.24)) * (1 - p(t, T.vibe + 0.12, 0.12)), fill: P.sun, r: -0.015 });
+    // yellow sweeps in behind the cloud
+    if (t > T.vibe - 0.08) { g.save(); g.beginPath(); g.moveTo(cxr, -20); for (let i = 0; i <= 12; i++) g.lineTo(cxr + (i % 2 ? 60 : -10), i * 95); g.lineTo(2000, 1140); g.lineTo(2000, -20); g.closePath(); g.fillStyle = P.sun; g.fill(); g.strokeStyle = P.ink; g.lineWidth = 12; g.stroke(); g.restore(); }
+    if (t < T.vibe - 0.08) { const mv = io(p(t, T.catch + 0.1, 0.42)), hop = Math.abs(Math.sin((d - 0.5) * 8.4)) * 60 * p(d, 0.5, 0.2), b = clamp(Math.exp(-d * 6) * Math.cos(d * 22), -0.4, 1) + (d > 0.6 ? Math.max(0, 1 - hop / 26) * 0.32 : 0); duo(g, lerp(960, 1540, mv), lerp(905, 690, back(mv, 1.2)) - Math.sin(mv * Math.PI) * 120, lerp(1.35, 1.22, mv), t, { b, ry: -hop, face: d < 0.42 ? { open: 1.2, pupil: 8, mouth: "flat", brow: -0.6 } : { mouth: "grin", lx: -0.4, ly: 0.4, blush: 1 }, cface: { mouth: 0.8, lx: -0.4 } }); }
   }
 
-  // =====================================================================================
-  // 06 · It finds the spots. — a sheet of stamps
-  // =====================================================================================
-  const st = [ // img, x, y, w, h, rot, caption, value, focus
-    ["img01", 118, 176, 262, 352, -0.09, "Tram 28", "28c"], ["img07", 424, 128, 372, 268, 0.05, "LX Factory", "7c"], ["img02", 730, 158, 250, 336, -0.045, "Pastel de nata", "1€"],
-    ["img09", 1046, 122, 376, 272, 0.06, "Belém", "9c"], ["img05", 1368, 170, 256, 344, -0.05, "Azulejos", "5c"], ["img10", 1690, 142, 390, 280, 0.045, "Rooftops", "10c"],
-    ["img06", 1788, 512, 268, 360, 0.07, "Time Out Market", "6c"], ["img12", 1690, 912, 384, 276, -0.06, "Last tram", "12c"], ["img04", 1318, 962, 250, 336, 0.05, "Praia da Ursa", "4c"],
-    ["img08", 1004, 958, 384, 276, -0.05, "Pena Palace", "8c"], ["thumb_d1", 700, 952, 262, 286, 0.06, "Panteão", "3c"], ["img11", 380, 944, 390, 280, -0.05, "Sardinhas", "11c"], ["img03", 1398, 560, 372, 520, 0.03, "Miradouro da Graça", "1st"],
+  // =====================================================================
+  // Describe the vibe — Cirro eats wishes (this is also the first panel of the page)
+  // =====================================================================
+  const wishes = [["5 days!", 176, P.white], ["Lisbon!", 176, P.tomato], ["food!", 190, P.mint], ["sun!", 210, P.white], ["no museums!", 132, P.pink]];
+  const WS = 0.385, WD = 0.6, wishT = (i) => T.eat + i * WS;
+  const gulps = (t) => wishes.reduce((a, _, i) => a + spring(t, wishT(i) + WD - 0.05, 3.4, 0.3), 0);
+  const CP = (t) => ({ x: 430, y: 676, s: 1.42 + gulps(t) * 0.055 });
+  function vibe(g, t, page) {
+    g.fillStyle = P.sun; if (page || t > T.vibe + 0.36) { g.fillRect(0, 0, 1920, 1080); }
+    if (page || t > T.vibe + 0.36) { g.save(); g.beginPath(); g.rect(0, 0, 1920, 1080); g.clip(); g.fillStyle = P.amber; g.fillRect(0, 940, 1920, 200); K.line(g, [[-20, 940], [1940, 940]], 12); g.restore(); }
+    const big = p(t, T.boom - 0.24, 0.24), kick = 0;
+    K.title(g, "Describe the vibe.", 104, 262, 196, { fill: P.white, exCol: P.ink, wk: "dtv", warp: (u, v) => [0, 0.06 * Math.sin(u * 9), 1], fx: (i) => ({ ...pop(t, T.vibe + 0.2 + i * 0.018, 3.4, 0.4), fill: i > 12 ? P.tomato : P.white, dx: big && t < T.boom ? Math.sin(t * 90 + i) * 8 * big : 0 }) });
+    if (page) return;
+    const c = CP(t), rum = t > T.boom - 0.24 ? Math.sin(t * 120) * 14 * big : 0;
+    // suitcase, now facing him, shouts with his whole lid
+    const j = wishes.reduce((a, _, i) => Math.max(a, Math.sin(clamp((t - wishT(i) + 0.1) / 0.34) * Math.PI)), 0), land = p(t, T.vibe + 0.02, 0.36);
+    const sx = lerp(1560, 1520, land), sy = lerp(560, 944, in2(land)) - Math.sin(land * Math.PI) * 190; const wow = t > T.boom - 0.22;
+    if (t < T.boom - 0.02) K.suitcase(g, { x: sx, y: sy, s: 1.3, dir: -1, t, jaw: j * 0.85, sq: 1 + j * 0.1 - 0.3 * Math.exp(-Math.pow((t - T.vibe - 0.42) / 0.05, 2)), r: -j * 0.1, spin: (1 - land) * -5.5, face: wow ? { open: 1.15, mouth: "flat", lx: 0.9, pupil: 9, brow: -0.5 } : { open: 1.05, lx: 0.8, mouth: "grin" }, hands: j > 0.1 ? [[-160, -250], [170, -300]] : [[-140, -120], [140, -140]] });
+    // cloud
+    const e = Math.max(0, ...wishes.map((_, i) => Math.exp(-Math.pow((t - wishT(i) - WD + 0.09) / 0.115, 2)))), settle = ring(t, T.vibe + 0.38, 3, 5) * 0.12, moving = t < T.vibe + 0.36;
+    const shot = p(t, T.boom - 0.02, 0.1); if (t < T.boom) K.cloud(g, { x: (moving ? swapX(t) : c.x) + rum, y: moving ? lerp(690, 676, 1) : c.y + Math.sin(t * 5) * 8, s: moving ? lerp(1.22, 1.42, p(t, T.vibe, 0.36)) : c.s * (1 + big * 0.12), t: t * (1 + big * 2), dir: moving ? -1 : 1, speed: moving ? 1 : 0, sx: 1 + settle + e * 0.08 + big * 0.1, sy: 1 - settle - e * 0.06 - big * 0.12, face: big ? { open: 0.18, mouth: 0.05, brow: 1 } : { mouth: 0.15 + e * 1.5, lx: 0.6, ly: -0.2, happy: e < 0.05 && gulps(t) > 0.5 && t < wishT(4) } });
+    // flying words
+    wishes.forEach(([w, z, col], i) => { const u = p(t, wishT(i), WD); if (u <= 0 || u >= 1) return; const m = 0.52 + 3.84 * Math.pow(u - 0.5, 3) + (u - 0.5) * 0.04, x = lerp(1390, 474, m), y = lerp(600, c.y + 64, m) - Math.sin(m * Math.PI) * 150, s = u < 0.24 ? back(u / 0.24) : u > 0.68 ? Math.max(0.04, 1 - out((u - 0.68) / 0.32)) : 1; g.save(); g.translate(x, y); g.scale(s, s); g.rotate((1 - s) * 0.5); K.title(g, w, 0, z * 0.3, z, { align: "c", fill: col, fx: (k) => ({ dy: Math.sin(t * 16 + k) * 7, r: Math.sin(t * 11 + k * 2) * 0.05 }) }); g.restore(); });
+  }
+
+  // =====================================================================
+  // ACT II — the comic page: every photo is a panel he can touch
+  // =====================================================================
+  const panels = {}; const PH = 760, GAP = 44;
+  (function lay() {
+    let x = 2064; const add = (id, w, y, dir, cap) => { if (dir < 0) x -= w; panels[id] = { id, x, y, w, h: PH, cap }; x += dir > 0 ? w + GAP : -GAP; };
+    [["img12", 1140, "09:30  tram 28"], ["img01", 540, "10:15  Alfama"], ["img03", 540, "12:00  Miradouro"], ["img06", 560, "13:00  lunch"], ["thumb_d1", 760, "21:00  Fado"]].forEach((q) => add(q[0], q[1], 372, 1, q[2])); x = x - GAP;
+    [["img09", 1140, "10:00  Belém"], ["img04", 560, "12:30  Ursa beach"], ["thumb_d2", 760, "15:00  surf"], ["img11", 1140, "19:30  sardines"]].forEach((q) => add(q[0], q[1], 372 + PH + GAP, -1, q[2])); x = x + GAP;
+    [["img08", 1140, "09:00  Sintra"], ["thumb_d3", 560, "11:30  Pena"], ["img05", 540, "14:00  azulejos"], ["img07", 1140, "16:00  LX Factory"], ["img02", 560, "17:00  pastéis"]].forEach((q) => add(q[0], q[1], 372 + 2 * (PH + GAP), 1, q[2]));
+  })();
+  const BX = panels.img02.x + 560 + GAP, BY = panels.img02.y - 170; // the button panel
+  const dims = { thumb_d1: [1254, 1254], thumb_d2: [1254, 1254], thumb_d3: [1254, 1254] }; for (let i = 1; i < 13; i++) dims["img" + String(i).padStart(2, "0")] = i < 7 ? [1024, 1536] : [1536, 1024];
+  const focus = { thumb_d3: [0.8, 0.3], img05: [0.5, 0.6], img03: [0.3, 0.75], img06: [0.6, 0.6] };
+  const fit = (id) => { const q = panels[id], [iw, ih] = dims[id], s = Math.max(q.w / iw, q.h / ih), f = focus[id] || [0.5, 0.5]; return { s, ox: (q.w - iw * s) * f[0], oy: (q.h - ih * s) * f[1], iw, ih }; };
+  const uv = (id, u, v) => { const q = panels[id], f = fit(id); return [q.x + f.ox + u * f.iw * f.s, q.y + f.oy + v * f.ih * f.s]; };
+  // [time, point, arc height, mode while travelling there]
+  const way = [
+    [T.boom, [430, 520], 0, "ride"], [14.0, uv("img12", 0.6, 0.375), 330, "fly"], [14.5, uv("img12", 0.93, 0.395), 0, "run"], [14.86, uv("img01", 0.67, 0.43), 230, "hop"], [15.2, uv("img03", 0.5, 0.735), 210, "hop"], [15.54, uv("img06", 0.64, 0.555), 220, "hop"], [15.95, uv("thumb_d1", 0.678, 0.2), 230, "spin"], [16.14, uv("thumb_d1", 0.678, 0.2), 0, "pose"],
+    [16.62, uv("img09", 0.93, 0.6), 230, "dive"], [17.2, uv("img09", 0.06, 0.63), 0, "water"], [17.46, uv("img04", 0.42, 0.74), 160, "hop"], [17.7, uv("img04", 0.2, 0.6), 0, "run"], [17.98, uv("thumb_d2", 0.86, 0.24), 190, "hop"], [18.48, uv("thumb_d2", 0.3, 0.45), 0, "surf"], [18.72, uv("img11", 0.84, 0.46), 200, "hop"], [18.92, uv("img11", 0.6, 0.6), 120, "hot"], [19.1, uv("img11", 0.4, 0.5), 120, "hot"], [19.28, uv("img11", 0.17, 0.5), 130, "hot"],
+    [19.66, uv("img08", 0.18, 0.4), 60, "fly"], [20.0, uv("img08", 0.526, 0.125), 90, "fly"], [20.24, uv("img08", 0.772, 0.085), 110, "hop"], [20.5, uv("thumb_d3", 0.645, 0.215), 150, "hop"], [20.74, uv("img05", 0.6, 0.545), 130, "hop"], [20.98, uv("img07", 0.19, 0.665), 200, "hop"], [21.2, uv("img07", 0.65, 0.6), 230, "spin"], [21.4, uv("img02", 0.27, 0.42), 170, "hop"], [21.6, uv("img02", 0.74, 0.34), 190, "hop"], [T.slam, [BX + 1180, BY + 706], 430, "bomb"],
   ];
-  const route = [[PX, SY], [DX + 1420, 560], [DX + 1800, 370], ...[62, 20, -22, -64, -106, -148, 170, 132].map((a) => [DX + 1990 + Math.cos((a * Math.PI) / 180) * 245, -10 + Math.sin((a * Math.PI) / 180) * 245]), [DX + 2120, 196], [EX - 60, EY + 180], [EX + 420, EY + 120], [EX + 1050, EY + 130], [EX + 1650, EY + 170], [EX + 1790, EY + 540], [EX + 1660, EY + 900], [EX + 1050, EY + 960], [EX + 420, EY + 930], [EX + 330, EY + 700], [EX + 820, EY + 560], [EX + 1390, EY + 560], [EX + 1900, EY + 160], [EX + 2500, EY - 420]];
-  const flight = () => memo("flight", () => {
-    const o = []; for (let i = 0; i < route.length - 1; i++) { const a = route[Math.max(0, i - 1)], b = route[i], c = route[i + 1], d = route[Math.min(route.length - 1, i + 2)]; for (let j = 0; j < 30; j++) { const u = j / 30, u2 = u * u, u3 = u2 * u; o.push([0, 1].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u3))); } }
-    const len = [0]; for (let i = 1; i < o.length; i++) len.push(len[i - 1] + Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1])); return { o, len, total: len[len.length - 1] };
-  });
-  const posAt = (d) => { const f = flight(); d = clamp(d, 0, f.total - 1); let lo = 0, hi = f.len.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; f.len[m] <= d ? (lo = m) : (hi = m); } const k = (d - f.len[lo]) / (f.len[hi] - f.len[lo]); return [lerp(f.o[lo][0], f.o[hi][0], k), lerp(f.o[lo][1], f.o[hi][1], k), Math.atan2(f.o[hi][1] - f.o[lo][1], f.o[hi][0] - f.o[lo][0]), lo]; };
-  const FD = 2.35, distAt = (t) => { const x = p(t, FLY, FD); return flight().total * (x < 0.12 ? (x * x) / 0.24 / 0.94 : (x - 0.06) / 0.94); };
-  const slap = () => memo("slap", () => st.map((q) => { let best = 1e9, bt = 0; for (let t = FLY + 0.35; t < FLY + FD; t += 0.01) { const a = posAt(distAt(t)), d = Math.hypot(a[0] - EX - q[1], a[1] - EY - q[2]); if (d < best - 0.5) { best = d; bt = t; } } return bt + 0.03; }));
-  const HEART = 27 * B, DAY = T7;
-  const slotX = 110 + 142, slotY = 300 + 172 + 9.5;
+  const at = (t) => { let i = way.findIndex((w) => w[0] > t); if (i < 0) i = way.length - 1; if (i === 0) i = 1; const a = way[i - 1], b = way[i], k = clamp((t - a[0]) / (b[0] - a[0])), m = b[3]; const e = m === "dive" || m === "bomb" ? k : k; return { x: lerp(a[1][0], b[1][0], e), y: lerp(a[1][1], b[1][1], b[2] ? (a[1][1] < b[1][1] ? k * k * 0.6 + k * 0.4 : k) : k) - 4 * b[2] * k * (1 - k), k, mode: m, dir: Math.abs(b[1][0] - a[1][0]) < 3 ? 1 : b[1][0] > a[1][0] ? 1 : -1, t0: a[0], t1: b[0] }; };
+  const pcam = (t) => { let x = 0, y = 0, n = 0; for (let q = -0.4; q <= 0.401; q += 0.05) { const a = at(clamp(t + 0.06 + q, T.boom, T.slam)), w = Math.cos((q / 0.42) * 1.5); x += a.x * w; y += a.y * w; n += w; } x /= n; y = y / n + 40 - 120 * (1 - smooth(p(t, 15.75, 0.7))); const a = io(p(t, T.boom - 0.02, 0.62)); x = lerp(960, x, a); y = lerp(540, y, a); const b = io(p(t, T.slam - 0.62, 0.55)); x = lerp(x, BX + 960, b); y = lerp(y, BY + 540, b); const z = lerp(1, 1.02, a) - 0.3 * Math.sin(p(t, T.boom, 0.9) * Math.PI) - 0.12 * Math.sin(p(t, 16.1, 0.8) * Math.PI) - 0.1 * Math.sin(p(t, 19.2, 0.7) * Math.PI); return { x, y, z: lerp(z, 1, b) }; };
+  const seen = memo2(() => { const o = {}; Object.values(panels).forEach((q) => { let a = 99; for (const w of way) if (w[1][0] >= q.x && w[1][0] <= q.x + q.w && w[1][1] >= q.y - 60 && w[1][1] <= q.y + q.h) { a = Math.min(a, w[0]); } o[q.id] = a; }); return o; }); function memo2(f) { let v; return () => (v = v || f()); }
 
-  function s6(g, t, only) {
-    if (t > FLY) {
-      const sl = slap();
-      g.save(); g.translate(EX, EY);
-      const order = st.map((_, i) => i);
-      order.forEach((i) => {
-        const [id, x, y, w, h, r, cap, val] = st[i], hero = i === 12, t0 = sl[i]; if (t < t0 - 0.1 || (t > DAY && hero !== !!only)) return;
-        const inn = p(t, t0 - 0.1, 0.13), sq = ring(t, t0 + 0.03, 4, 9) * 0.07;
-        let X = x, Y = y, R = r + (1 - inn) * (i % 2 ? 0.5 : -0.5), S = lerp(1.9, 1, in2(inn)) * (1 + sq);
-        if (hero) {
-          const k = spring(t, HEART, 2.2, 0.4); S *= 1 + 0.12 * k; R = lerp(R, -0.02, clamp(k));
-          const m = io(p(t, DAY, 0.42)); if (t > DAY + 0.42) return;
-          X = lerp(X, slotX, m); Y = lerp(Y, slotY, m) - Math.sin(m * Math.PI) * 120; S = lerp(S, 236 / w, m); R = lerp(R, -0.05, m) + Math.sin(m * Math.PI) * 0.35;
-        } else if (t > DAY - 0.1) { const d = Math.max(0, t - DAY + 0.1 - hash(i) * 0.12), a = Math.atan2(y - 560, x - 960), q = 9500 * d * d + 300 * d; X += Math.cos(a) * q; Y += Math.sin(a) * q; R += (hash(i + 4) - 0.5) * 9 * d; if (d > 0.5) return; }
-        g.save(); g.translate(X, Y); g.rotate(R); g.scale(S, S); I.stamp(g, img[id], w, h, { cap, val });
-        g.restore();
-        if (hero && t < DAY + 0.4) { // hand-inked cancellation + heart
-          const hk = spring(t, HEART + 0.05, 3.2, 0.3), off = t > DAY ? in2(p(t, DAY, 0.2)) : 0;
-          if (hk > 0 && off < 1) at(g, X + 178 * S, Y - 232 * S, 0.18 + (1 - hk) * 1.2, 1.55 * hk * (1 - off), () => { fill(g, disc(0, 0, 62, 62, 11), blue); at(g, 0, 2, 0, 0.78, () => I.heart(g, frost)); });
-        }
-      });
-      // headline
-      if (!only && t < DAY + 0.35) ["It finds", "the spots."].forEach((s, li) => word(g, s, 110, [540, 738][li], 220, frost, { fx: (i) => { const t0 = FLY + 1.12 + li * 0.14 + i * 0.024, o = p(t, DAY - 0.12 + i * 0.012 + li * 0.05, 0.2); return { ...pop(t, t0), color: li && i > 3 ? sky : frost, ...(o > 0 ? { sy: 1 - in2(o), hide: o >= 1 } : {}) }; } }));
-      g.restore();
-    }
-    // the dart and its trail
-    if (!only && t >= FLY && t < FLY + FD + 0.25) {
-      const d = distAt(t), tail = clamp(d - 2300 + 0, 0, 1e9) + Math.max(0, t - FLY - FD) * 14000, pts = [];
-      const f = flight(); f.o.forEach((q, i) => { if (f.len[i] > tail && f.len[i] < d - 90) pts.push(q); });
-      if (d < 2300) { const pre = []; for (let x = 2070 + 0; x < PX; x += 20) pre.push([x, lerp(LY, SY, smooth(p(x, 2070, 330)))]); const cutN = Math.floor(pre.length * clamp(d / 2300)); pts.unshift(...pre.slice(cutN)); }
-      const a = posAt(d), e = posAt(d - 90); pts.push([e[0], e[1]]);
-      stroke(g, pts, (k) => 3 + 9 * Math.min(1, k * 4), ice);
-      const c = posAt(d + 60); if (t < FLY + FD) dart(g, a[0], a[1], Math.atan2(c[1] - e[1], c[0] - e[0]), 1, 0.92);
-    }
-  }
-
-  // =====================================================================================
-  // 07 · Day by day. — a folded paper itinerary
-  // =====================================================================================
-  const days = [
-    ["Alfama & views", "img03", [["09:30", "Miradouro", "sun"], ["13:00", "Time Out Market", "sardine"], ["21:00", "Fado night", "ticket"]]],
-    ["Coast day", "thumb_d2", [["10:00", "Train to Cascais", "tramfront"], ["12:30", "Praia da Rainha", "brolly"], ["19:30", "Sardines", "sardine"]]],
-    ["Sintra hills", "thumb_d3", [["09:00", "Ride to Sintra", "map"], ["11:30", "Pena Palace", "cam"], ["20:00", "Rooftop sunset", "sun"]]],
-  ];
-  const PW = 568, PH = 690, PTOP = 300, Z = 38;
-  const flip = (t) => T8 - 0.02;
-  function s7(g, t) {
-    if (t < DAY + 0.1 || t > T8 + 0.5) return;
-    g.save(); g.translate(EX, EY);
-    word(g, "Day by day.", 110, 236, 214, frost, { fx: (i) => { const o = p(t, T8 - 0.2 + i * 0.012, 0.18); return { ...pop(t, DAY + 0.2 + i * 0.028), color: i > 6 ? sky : frost, ...(o > 0 ? { sy: 1 - in2(o), hide: o >= 1 } : {}) }; } });
-    let x = 110; const xs = [];
-    days.forEach((d, i) => {
-      let u = i === 0 ? out(p(t, DAY + 0.12, 0.26)) : spring(t, DAY + 0.3 + i * 0.13, 2.1, 0.42);
-      if (i) u *= 1 - io(p(t, T8 - 0.22 + (2 - i) * 0.1, 0.17)); else u *= 1 - in2(p(t, T8 + 0.02, 0.14));
-      u = Math.max(0, u); if (u < 0.004) { xs.push([x, 0]); return; }
-      const down = i % 2 === 0, k = (down ? 1 : -1) * (Z / PW) * (1 + (1 - Math.min(1, u)) * 3);
-      g.save(); g.transform(u, k * u, 0, 1, x, PTOP + (down ? 0 : Z));
-      fill(g, box(0, 0, PW + 0.6, PH, 0, i + 4, 2), i === 1 ? sky : ice);
-      const inn = (n) => DAY + 0.42 + i * 0.15 + n * 0.06;
-      if (i || t > DAY + 0.41) { const s = i ? spring(t, inn(0), 3, 0.36) : 1; g.save(); g.translate(142, 172); g.rotate(i === 1 ? 0.045 : -0.05); g.scale(s, s); if (i) I.stamp(g, img[d[1]], 236, 278, {}); else { g.scale(236 / 372, 236 / 372); I.stamp(g, img[d[1]], 372, 520, { cap: "Miradouro da Graça", val: "1st" }); } g.restore(); }
-      word(g, String(i + 1), PW - 70 - GLYPHS[String(i + 1)].w * 330, 262, 330, i === 1 ? n2 : blue, { fx: () => pop(t, inn(0.6), 2.8, 0.32) });
-      type(g, d[0], 292, 322, 36, night, 600);
-      d[2].forEach((r, j) => { const q = back(p(t, inn(2 + j), 0.34), 1.5), yy = 452 + j * 82; if (q <= 0.01) return; g.save(); g.translate((1 - q) * 90, 0); if (j) fill(g, box(30, yy - 51, PW - 60, 4, 0, j + i, 0.8), i === 1 ? blue : sky); at(g, 64, yy - 8, 0, 0.62 * clamp(q, 0, 1.2), () => I[r[2]](g, night, blue, i === 1 ? ice : frost)); type(g, r[0], 114, yy + 4, 30, i === 1 ? n2 : blue, 600); type(g, r[1], 214, yy + 4, 36, night, 600); g.restore(); });
-      g.restore(); xs.push([x, u]); x += PW * u;
+  function photo(g, id, x, y, w, h) { const q = panels[id], f = fit(id), im = img[id], k = im.width / f.iw; g.drawImage(im, (-f.ox / f.s) * k, (-f.oy / f.s) * k, (w / f.s) * k, (h / f.s) * k, x, y, w, h); }
+  function page(g, t) {
+    const c = pcam(t); let sh = shake(t, T.boom, 26); g.save(); g.translate(960 + sh[0], 540 + sh[1]); g.scale(c.z, c.z); g.translate(-c.x, -c.y);
+    const vw = 960 / c.z + 60, vh = 540 / c.z + 60, vis = (x, y, w, h) => x < c.x + vw && x + w > c.x - vw && y < c.y + vh && y + h > c.y - vh;
+    g.fillStyle = P.cream; g.fillRect(-600, -800, 10600, 4600);
+    // panel 0: the scene we just left
+    if (vis(0, 0, 1920, 1080)) { vibe(g, t, true); K.ink(g, K.shape("p0", () => [[0, 0], [1920, 0], [1920, 1080], [0, 1080]], false, 3), null, 16, 0); }
+    if (vis(2064, 40, 3700, 330)) K.title(g, "It finds the spots.", 2084, 304, 290, { fill: P.sun, exCol: P.ink, wk: "itf", warp: (u, v) => [0, 0.035 * Math.sin(u * 14), 1], fx: (i) => ({ ...pop(t, T.boom + 0.42 + i * 0.05, 3.2, 0.36), fill: i > 12 ? P.tomato : P.sun }) });
+    Object.values(panels).forEach((q) => {
+      if (!vis(q.x, q.y, q.w, q.h)) return; const a = seen()[q.id] - 0.42, k = back(p(t, a, 0.26), 1.5); const d = K.shape("pn" + q.id, () => [[q.x, q.y], [q.x + q.w, q.y], [q.x + q.w, q.y + q.h], [q.x, q.y + q.h]], false, 3.5);
+      K.dotFill(g, d, "#f0d3a8", 26, 7); if (k > 0) { const s = Math.max(0, k); g.save(); g.clip(d); g.translate(q.x + q.w / 2, q.y + q.h / 2); g.rotate((1 - s) * 0.16); g.scale(s, s); g.translate(-q.w / 2, -q.h / 2); photo(g, q.id, 0, 0, q.w, q.h); g.restore(); }
+      K.ink(g, d, null, 14, 0); const ck = back(p(t, a + 0.2, 0.2)); if (ck > 0) K.caption(g, [q.cap], q.x + 22, q.y + q.h - 104, 42, { k: ck, r: -0.012 });
     });
-    // the route is the same line, stitched across the folds
-    const R = (q) => { const X = q * 1704, i = clamp(Math.floor(X / PW), 0, 2), l = X - i * PW; return [110 + X, PTOP + 392 + (i % 2 ? Z - (l / PW) * Z : (l / PW) * Z) + Math.sin(q * 17) * 13]; };
-    const h = io(p(t, DAY + 0.5, 0.95)) , off = io(p(t, T8 - 0.45, 0.3)); const pts = []; for (let q = off; q <= h; q += 0.006) pts.push(R(q));
-    if (pts.length > 1) { stroke(g, pts, 9, night); [0.158, 0.491, 0.824].forEach((q, i) => { const k = spring(t, DAY + 0.5 + 0.95 * [0.38, 0.52, 0.68][i], 3, 0.3) * (off > q ? 0 : 1); if (k > 0) { const a = R(q); at(g, a[0], a[1] - 28, 0, 0.6 * k, () => I.pin(g, n2, frost)); } }); }
+    [["Day 1", "img12", 0.1, P.sky], ["Day 2", "img09", 0.1, P.mint], ["Day 3", "img08", 0.05, P.pink]].forEach(([s, id, , col]) => { const q = panels[id], a = seen()[id] - 0.16; if (vis(q.x, q.y, q.w, q.h) && t > a) K.title(g, s, id === "img09" ? q.x + q.w - 610 + 40 : q.x + 46, q.y + 196, 210, { fill: col, wk: "d" + s, warp: (u, v) => [v * 0.08, -0.06 * u, 1], fx: (i) => slamIn(t, a + i * 0.03) }); });
+    button(g, t, vis);
+    // ---- hero on the page ----
+    const h = at(Math.min(t, T.slam)), s = lerp(1.0, 0.74, p(t, T.boom, 0.7)) * (t > T.slam - 0.5 ? lerp(1, 1.36, io(p(t, T.slam - 0.45, 0.4))) : 1); const wNow = way.reduce((m, w) => (w[0] <= t ? w[0] : m), 0), imp = Math.exp(-(t - wNow) * 16) * (h.mode === "run" || h.mode === "water" || h.mode === "surf" ? 0.5 : 1);
+    let o = { x: h.x, y: h.y, s, dir: h.dir, t, sq: 1 - 0.32 * imp + (["hop", "spin", "hot", "dive"].includes(h.mode) ? 0.1 * Math.sin(h.k * Math.PI) : 0), face: { lx: 0.8, mouth: "grin", open: 1.05 } };
+    const cl = at(clamp(t - 0.2, T.boom, T.slam)), ride = h.mode === "ride" || h.mode === "fly"; let cp = { x: cl.x - cl.dir * 210, y: cl.y - 330 + Math.sin(t * 9) * 16 };
+    if (h.mode === "run") Object.assign(o, K.run(t * 28)); else if (h.mode === "water") { Object.assign(o, K.run(t * 34, 1.1)); o.face.mouth = "grit"; for (let i = 0; i < 6; i++) { const a = Math.floor(t * 16) / 16 - i * 0.0625, q = at(a); if (q.mode === "water") { const k = clamp((t - a) / 0.42); K.puff(g, q.x + 60, q.y - 26 * Math.sin(k * 3), 110, k, P.ice); K.line(g, [[q.x - 40 - k * 60, q.y + 14], [q.x + 60 + k * 90, q.y + 14]], 7, P.white); } } }
+    else if (h.mode === "surf") { Object.assign(o, { feet: [[-86, 0, 0.1], [90, 0, 0.1]], hands: [[-190, -180, 20], [190, -240, -20]], r: -0.26 }); o.face = { shades: 1, mouth: "grin" }; g.save(); g.translate(h.x, h.y + 4); g.rotate(-0.42); K.ink(g, K.shape("board", () => [[-190, -6], [-120, -24], [120, -24], [196, -40], [150, 6], [-140, 12]], true, 1.5), P.tomato, 11, 3); K.line(g, [[-130, -7], [140, -10]], 7, P.cream); g.restore(); [0, 1, 2].forEach((i) => K.puff(g, h.x + 150 + i * 60, h.y - 40, 120, (t * 5 + i * 0.33) % 1, P.white)); }
+    else if (h.mode === "hot") { Object.assign(o, K.leap(h.k)); o.face = { mouth: "scream", open: 1.2, pupil: 9, ly: 0.9, brow: -1 }; }
+    else if (h.mode === "pose") { Object.assign(o, { hands: [[-170, -360], [170, -360]] }); o.face = { mouth: "grin", open: 0.1, happy: 1, blush: 1 }; }
+    else if (h.mode === "spin") { Object.assign(o, K.leap(0.4)); o.spin = h.k * TAU * (h.dir > 0 ? 1 : -1) * h.dir; }
+    else if (h.mode === "dive") { Object.assign(o, K.leap(1 - h.k)); o.spin = h.k * TAU; o.face = { mouth: "grin", lx: 0.7, ly: 0.6 }; }
+    else if (h.mode === "bomb") { const u = smooth(p(t, h.t0, 0.3)); Object.assign(o, h.k < 0.5 ? K.leap(h.k * 2) : { feet: [[-30, -40, -0.3], [60, -40, -0.3]], hands: [[-150, -330], [150, -340]] }); o.spin = u * TAU; o.face = { mouth: h.k > 0.5 ? "grit" : "grin", lx: 0.4, ly: 0.9, brow: 0.8 }; o.sq = 1 + 0.16 * h.k; }
+    else if (h.mode === "hop") Object.assign(o, K.leap(h.k));
+    if (t < T.slam) {
+      if (ride) { const cs = t < 14.1 ? lerp(1.2, 0.66, p(t, T.boom, 0.7)) : 0.66; const off = h.mode === "fly" && t < 14.1 ? p(t, 13.78, 0.2) : t > 19.6 && t < 20.05 ? p(t, 19.86, 0.14) : 0; const tilt = t < 14 ? -0.35 + h.k * 0.75 : 0; g.save(); g.translate(h.x, h.y); g.rotate(tilt * (1 - off)); duo(g, 0, lerp(80, -140, off * 0), cs, t, { dir: 1, speed: 1.3, face: { mouth: "grin", lx: 0.8, open: 1.1 }, cface: { mouth: 0.8, lx: 0.6 }, r: 0 }); g.restore(); }
+      else { K.cloud(g, { x: cp.x, y: cp.y, s: 0.5 * lerp(0.8, 1, p(h.k, 0, 0.3)), t, dir: cl.dir, speed: 0.6, face: h.mode === "hot" ? { mouth: 0.9 } : { happy: Math.sin(t * 3) > 0, mouth: 0.5 } }); K.suitcase(g, o); }
+      if (imp > 0.05 && !ride && t > 14) { const w = way.find((q) => q[0] === wNow); if (w) K.puff(g, w[1][0], w[1][1] - 8, 96, clamp((t - wNow) / 0.3), wNow > 18.6 && wNow < 19.5 ? P.sun : P.cream); }
+    } else if (t < T.launch + 0.2) { const u = t - T.slam, off = in2(p(t, T.launch - 0.04, 0.2)); const press = btnPress(t); K.suitcase(g, { ...o, x: BX + 1180, y: BY + 706 + press - off * 1500, sq: 1 - 0.4 * Math.exp(-u * 8) * Math.cos(u * 26) - 0.25 * p(t, T.launch - 0.2, 0.16) + off * 0.5, spin: 0, s: 1.006, dir: -1, feet: undefined, hands: [[-150, -330 + Math.sin(t * 20) * 30], [150, -330 - Math.sin(t * 20) * 30]], face: { mouth: "grin", lx: 0.3, open: 1.1, blush: 1 } }); K.cloud(g, { x: BX + 1640, y: BY + 640 - off * 1700 + Math.sin(t * 6) * 10, s: 0.95, t, dir: -1, face: { happy: 1, mouth: 0.7 } }); }
     g.restore();
   }
 
-  // =====================================================================================
-  // 08 · One tap.
-  // =====================================================================================
-  const TAP = T8 + 0.94, OFF = T9 - 0.1, TW = 960, TH = 520, TXc = 1190, TYc = 690, BXx = 322, BRr = 118;
-  function s8(g, t) {
-    if (t < T8 + 0.05 || t > T9 + 0.8) return;
-    g.save(); g.translate(EX, EY);
-    word(g, "One tap.", 110, 330, 330, frost, { fx: (i) => ({ ...pop(t, T8 + 0.08 + i * 0.03, 2.8, 0.34), color: i > 3 ? sky : frost }) });
-    const u = spring(t, T8 + 0.15, 2.3, 0.42), hit = ring(t, TAP, 5, 8) * 0.05;
-    if (u > 0.02) {
-    g.save(); g.translate(lerp(110, TXc, clamp(u * 1.02)), TYc + 20 * hit); g.rotate(-0.055 + hit * 0.5 + (1 - Math.min(1, u)) * -0.2); g.scale(Math.max(0.001, u), 1);
-    const nx = BXx - 158;
-    fill(g, memo("tk", () => toPath([[].concat([[-TW / 2, -TH / 2 + 3], [-200, -TH / 2]], arc(nx, -TH / 2, 26, 26, Math.PI, 0, 9), [[TW / 2, -TH / 2 + 4], [TW / 2 - 3, 20], [TW / 2, TH / 2 - 2]], arc(nx, TH / 2, 26, 26, 0, -Math.PI, 9), [[-150, TH / 2 - 3], [-TW / 2 + 2, TH / 2]])])), frost);
-    for (let y = -TH / 2 + 48; y < TH / 2 - 36; y += 34) fill(g, box(nx - 3, y, 6, 18, 0, 3, 0.6), n2);
-    word(g, "Lisbon", -TW / 2 + 48, -86, 186, night); type(g, "5 days, food first", -TW / 2 + 54, -28, 40, blue, 600);
-    ["plane", "bed", "sardine", "sun"].forEach((n, i) => at(g, -TW / 2 + 98 + i * 124, 68, 0, 0.98, () => I[n](g, night, blue, ice)));
-    // price rolls up to its total
-    const v = Math.round(1284 * out5(p(t, T8 + 0.4, 0.55))); const s = "€" + (v >= 1000 ? Math.floor(v / 1000) + " " + String(v % 1000).padStart(3, "0") : v); word(g, s, -TW / 2 + 50, TH / 2 - 44, 128, night);
-    // the button: a scrap that gets punched out of the ticket
-    if (t < OFF) { const pr = t > TAP ? 1 - 0.14 * Math.exp(-(t - TAP) * 14) * Math.cos((t - TAP) * 30) : 1; g.save(); g.translate(BXx, 0); g.scale(pr, pr); btn(g, t > TAP + 0.02 ? spring(t, TAP + 0.02, 3, 0.35) : 0); g.restore(); } else fill(g, disc(BXx, 0, BRr, BRr, 21), night);
-    // rubber stamp
-    const k = p(t, TAP + 0.12, 0.1); if (k > 0) { const q = 1 + ring(t, TAP + 0.24, 4, 9) * 0.08; g.save(); g.translate(-118, 22); g.rotate(-0.11); const z = lerp(2, 1, in2(k)) * q; g.scale(z, z); const w = tw("Booked", 150); fill(g, box(-w / 2 - 36, -84, w + 72, 160, 0, 6, 4), blue); word(g, "Booked", -w / 2, 48, 150, frost); g.restore(); }
-    g.restore();
-    }
-    const sv = spring(t, TAP + 0.4, 2.6, 0.36); if (sv > 0) { g.save(); g.translate(330, 830); g.rotate(0.05 + (1 - sv) * -0.8); g.scale(clamp(sv, 0, 1.3), clamp(sv, 0, 1.3)); const w = tw("saved €312", 84); fill(g, box(-w / 2 - 34, -70, w + 68, 124, 0, 9, 3), sky); word(g, "saved €312", -w / 2, 22, 84, night); g.restore(); }
-    // hand
-    const hin = io(p(t, T8 + 0.42, 0.42)), hout = in3(p(t, TAP + 0.12, 0.34)), dip = Math.exp(-Math.pow((t - TAP) / 0.055, 2)) * 26, a = -0.055, bx = TXc + BXx * Math.cos(a), by = TYc + BXx * Math.sin(a);
-    if (hin > 0 && hout < 1) at(g, bx + 26 + (1 - hin) * 700 + hout * 800, by + 20 + (1 - hin) * 760 + hout * 860 - 34 + dip, (1 - hin) * 0.3, 1.06, () => I.hand(g));
-    g.restore();
-  }
-  function btn(g, k) { fill(g, disc(0, 0, BRr, BRr, 21), k > 0.02 ? sky : blue); if (k <= 0.02) { const w = tw("Book", 86); word(g, "Book", -w / 2, 27, 86, frost); } else at(g, 0, 4, (1 - k) * -1, 1.3 * k, () => I.check(g, night)); }
-
-  // =====================================================================================
-  // 09 · Less planning. More going. — tram 28 rides the line      10 · endcard
-  // =====================================================================================
-  const far = "#0c1830", GY = 850, LAND = T9 + 0.32, RUN = T9 + 0.98, TS = 1.12, OUT = T10 - 0.32;
-  const LZ = () => memo("lz", () => 1640 / tw("Less planning.", 1)), MZ = () => memo("mz", () => 1330 / tw("More going.", 1));
-  const tramX = (t) => { let x = lerp(-420, 1660, 1 - Math.pow(1 - p(t, RUN, 0.95), 2.2)); x += 14 * (t - RUN - 0.95 > 0 ? t - RUN - 0.95 : 0); if (t > OUT) x += 5200 * Math.pow(t - OUT, 2) + 500 * (t - OUT); return x; };
-  const scroll = (t) => 1500 * smooth(p(t, RUN + 0.25, 2.0));
-  const houses = memo("hs", () => { const o = []; let x = -100; for (let i = 0; i < 46; i++) { const w = 130 + hash(i * 3.3) * 120, h = 130 + hash(i * 7.1) * 210; o.push([x, w, h, i]); x += w - 4; } return o; });
-  const SOX = 150, ST0 = T10 - 0.02;
-  const loopE = (t) => lerp(-380, SO, spring(t, ST0, 1.35, 0.62));
-  let ce = null; const ceT = () => (ce = ce || layoutX("cırr", CX, CZ).map((x) => { for (let t = ST0; t < ST0 + 1; t += 0.004) if (loopE(t) >= x) return t; return ST0 + 0.6; }));
-
-  function s9(g, t) {
-    if (t < T9 - 0.2) return;
-    g.save(); g.translate(EX, HY);
-    // moon: the scrap that was tapped out of the ticket
-    const sc = scroll(t);
-    g.save(); g.beginPath(); g.rect(-600, -1300, 3200, 1300 + GY); g.clip();
-    houses.forEach(([x, w, h, i]) => { const X = x * 0.9 - sc * 0.55; if (X > 2100 || X + w < -100) return; const k = spring(t, T9 + 0.02 + hash(i) * 0.3, 2, 0.45), si = X + w < 1500 ? in2(p(t, T10 - 0.35 + (X / 1920) * 0.25, 0.3)) : 0; if (si >= 1) return; g.save(); g.translate(X, GY + (1 - k) * 420 + si * 700); I.house(g, w, h + 60, far, far, night, i); g.restore(); });
-    const dX = 2370 - sc * 0.55; if (dX < 2300) { g.save(); g.translate(dX, GY); g.scale(0.92, 0.92); I.dome(g, far, far, night); g.restore(); }
-    houses.forEach(([x, w, h, i]) => { const X = x * 1.05 - sc + 60; if (X > 2100 || X + w < -100 || hash(i * 5.5) < 0.28) return; const k = spring(t, T9 + 0.1 + hash(i + 9) * 0.3, 2, 0.45), si = X + w < 1560 ? in2(p(t, T10 - 0.4 + (X / 1920) * 0.25, 0.3)) : 0; if (si >= 1) return; g.save(); g.translate(X, GY + (1 - k) * 420 + si * 700); I.house(g, w * 0.96, h * 0.62, "#132445", "#24427f", hash(i) > 0.62 ? blue : night, i + 50); g.restore(); });
-    g.restore();
-    // disc falls, bounces on the line, then hangs in the sky
-    if (t >= OFF) {
-      const sx = TXc + BXx * Math.cos(-0.055) , sy = TYc + BXx * Math.sin(-0.055) - (HY - EY); let x, y, r = 0;
-      if (t < LAND) { const k = p(t, OFF, LAND - OFF); x = lerp(sx, 1640, k); y = lerp(sy, GY - BRr, k * k); r = k * 4; } else { const k = out(p(t, LAND, 0.6)); x = lerp(1640, 1650, k); y = lerp(GY - BRr, 210, back(p(t, LAND, 0.7), 1.1)); r = 4 + k * 2.28; }
-      const sq = Math.exp(-Math.pow((t - LAND) / 0.03, 2)) * 0.25; g.save(); g.translate(x, y + sq * BRr); g.scale(1 + sq, 1 - sq); g.rotate(r); btn(g, 1 - smooth(p(t, LAND, 0.3)) > 0.03 ? 1 - smooth(p(t, LAND, 0.3)) : 0.021); g.restore();
-    }
-    const wob = (x) => ring(t, LAND, 5, 5) * 26 * Math.exp(-Math.pow((x - 1640) / 420, 2)) + ring(t, OUT + 0.05, 6, 6) * 9 * Math.sin((x / 1920) * TAU);
-    // Less planning.
-    const tx = tramX(t), front = tx + 214 * TS;
-    if (t < RUN + 1.6) { const xs = memo("lx", () => layoutX("Less planning.", 140, LZ())); word(g, "Less planning.", 140, GY - 5, LZ(), frost, { fx: (i) => { const hitT = memo("lh" + i, () => { for (let q = RUN; q < RUN + 2; q += 0.004) if (tramX(q) + 214 * TS >= xs[i] - 30) return q; return 99; }); if (t < hitT) return pop(t, T9 + 0.2 + i * 0.024); const d = t - hitT; return { dx: (700 + hash(i) * 700) * d, dy: -(1500 + hash(i + 3) * 700) * d + 2900 * d * d, r: (hash(i + 8) * 10 + 3) * d }; } }); }
-    // the line, now a rail
-    if (t < ST0) { const pts = []; for (let x = -100; x <= 2020; x += 20) pts.push([x, GY + wob(x)]); stroke(g, pts, 11, ice); }
-    // tram hauling More going.
-    if (t > RUN - 0.02 && tx < 4600) {
-      const roll = tx / 35 + sc / 35, clack = Math.abs(Math.sin(sc / 60)) * -4;
-      const end = tx - 214 * TS - 46, w = 1330, x0 = end - w, mid = tw("More", MZ());
-      [[x0 - 14, mid + 28], [x0 + mid + 46, w - mid - 38]].forEach(([x, ww], i) => { g.save(); g.translate(x, GY + clack * (i ? 1 : 0.6)); fill(g, box(0, -62, Math.round(ww), 22, 0, i + 3, 2), sky); [60, ww - 60].forEach((q, j) => { g.save(); g.translate(q, -27); g.rotate(roll); fill(g, disc(0, 0, 26, 26, j + 3), ice); fill(g, box(-3, -17, 6, 34, 0, 2, 0.4), n2); fill(g, box(-17, -3, 34, 6, 0, 3, 0.4), n2); g.restore(); }); g.restore(); });
-      stroke(g, [[x0 + mid + 10, GY - 50], [x0 + mid + 50, GY - 50]], 8, ice); stroke(g, [[end - 4, GY - 50], [end + 50, GY - 50]], 8, ice);
-      word(g, "More going.", x0, GY - 60, MZ(), frost, { fx: (i) => ({ dy: clack * 1.4 + Math.abs(Math.sin(sc / 48 + i * 0.8)) * -7 * clamp((t - RUN) * 2) * (t < OUT ? 1 : 1.6), r: Math.sin(sc / 70 + i) * 0.018 - (t < RUN + 0.95 ? 0.05 : 0), color: i > 4 ? sky : frost }) });
-      g.save(); g.translate(tx, GY - 6 + clack); g.rotate(-0.012 * Math.sin(sc / 80) - (t > OUT ? 0.03 : 0)); g.scale(TS, TS); I.tram(g, roll); g.restore();
-    }
-    // endcard
-    if (t >= ST0) {
-      const settled = io(p(t, ST0 + 0.36, 0.36)), L = lerp(130, 150, settled);
-      rope(g, { x0: -100, x1: 2020, y: GY, s: loopE(t), L, thin: 11, thick: lerp(50, 78, settled), round: settled, R: OR, cy: GY - 39 - OR, yf: wob, color: ice });
-      wordmark(g, t, ceT(), frost, CX, GY - 5);
-      g.save(); g.beginPath(); g.rect(-100, GY + 6, 2100, 400); g.clip(); const k = back(p(t, T10 + 0.75, 0.45), 1.5); type(g, "cirro.travel", CX + 8, GY + 112 - (1 - k) * 130, 76, sky, 600); g.restore();
-    }
-    g.restore();
+  // ---- One tap ----
+  const btnPress = (t) => (t < T.slam ? 0 : t < T.launch - 0.06 ? 74 * (1 - 0.35 * Math.exp(-(t - T.slam) * 9) * Math.cos((t - T.slam) * 28)) : lerp(74, -40, p(t, T.launch - 0.06, 0.08)));
+  function button(g, t, vis) {
+    if (!vis(BX, BY, 1920, 1080) || t < T.slam - 1.4) return; g.save(); g.translate(BX, BY); const fr = K.shape("pb", () => [[0, 0], [1920, 0], [1920, 1080], [0, 1080]], false, 3); g.save(); g.clip(fr);
+    const u = t - T.slam; g.fillStyle = P.deep; g.fillRect(0, 0, 1920, 1080); if (u > 0) { waves(g, 1180, 780, P.deep, "#2457e0", u * 5, ovalP(), 1.5); } g.fillStyle = P.night; g.fillRect(0, 960, 1920, 200); K.line(g, [[-10, 960], [1930, 960]], 12);
+    K.title(g, "One tap.", 96, 300, 290, { fill: P.cream, wk: "ot", warp: (a, v) => [v * 0.08, 0, 1 + 0.12 * a], fx: (i) => ({ ...pop(t, T.slam - 0.62 + i * 0.035, 3.4, 0.38), dy: u > 0 ? -Math.exp(-u * 9) * Math.abs(Math.sin(u * 20 + i)) * 70 : 0 }) });
+    // button
+    const y = 706 + btnPress(t); K.ink(g, K.shape("base", () => [[820, 880], [1540, 880], [1590, 962], [770, 962]], false, 3), P.dusk, 13, 4); g.save(); g.beginPath(); g.rect(700, -200, 1000, 1080); g.clip(); K.ink(g, K.shape("stem", () => [[880, 0], [1480, 0], [1480, 420], [880, 420]], false, 0).constructor && (() => { const q = new Path2D(); q.rect(880, y + 50, 600, 400); return q; })(), P.brick, 13, 0); g.restore(); g.save(); g.translate(1180, y + 46); K.oval(g, 0, 0, 300, 56, P.tomato, 13, 0); g.restore(); K.line(g, [[830, 880], [1530, 880]], 12); K.text(g, "BOOK IT", 1180, y + 64, 58, P.cream, 700, "center");
+    // the pack is back
+    for (let i = 0; i < 9; i++) { const x0 = 760 - i * 118 - hash(i) * 40, x = Math.min(x0 + 2000 * (t - T.slam) + 60, x0 + 60), R = 3400 * u, hit = u > 0 && R > 1180 - x, a = T.slam + (1180 - x) / 3400; const c = tabCol[i % 5]; if (!hit) K.tab(g, { x, y: 962 + (i % 2) * 40, s: 0.98 + (i % 2) * 0.24, r: 0.12, ph: t * 24 + i, bite: 0.5 + 0.5 * Math.sin(t * 18 + i), col: c[0], head: c[1], label: labels[(i * 5) % 12] }); else { const k = p(t, a, 0.36); K.puff(g, x, 850, 210, k, c[0]); if (k < 1 && k > 0) { g.save(); g.translate(x, 850 - k * 170); g.scale(1 + k, 1 + k); K.line(g, [[-34, -34], [34, 34]], 26); K.line(g, [[34, -34], [-34, 34]], 26); K.line(g, [[-34, -34], [34, 34]], 12, P.sun); K.line(g, [[34, -34], [-34, 34]], 12, P.sun); g.restore(); } } }
+    if (u > 0 && u < 0.5) { g.strokeStyle = P.cream; g.lineWidth = 34 * (1 - u * 2); g.beginPath(); g.ellipse(1180, 780, 3400 * u, 1500 * u, 0, 0, 7); g.stroke(); }
+    // booked
+    if (u > 0.06) { const k = spring(t, T.slam + 0.06, 3, 0.36); K.star(g, 470, 610, 360 * k, 13, P.sun, 0.1 + u * 0.15, 0.76, 13); K.title(g, "Booked!", 470, 660, 190, { align: "c", fill: P.tomato, wk: "bk", warp: (a, v) => [0, -0.16 * (a - 0.5), 1], fx: (i) => slamIn(t, T.slam + 0.1 + i * 0.022, 0.1) }); K.caption(g, ["€1 284, saved €312"], 214, 720, 50, { k: back(p(t, T.slam + 0.32, 0.2)), r: -0.05 }); }
+    g.restore(); K.ink(g, fr, null, 16, 0); g.restore();
   }
 
-  // =====================================================================================
-  // camera
-  // =====================================================================================
-  function cam(t) {
-    let x = 960, y = 540, z = 1, r = 0;
-    if (t < 1.9) { const k = io(p(t, 0.12, 1.45)); z = Math.exp(lerp(Math.log(3.1), 0, k)); const m = 1 - Math.pow(1 - k, 1.6); x = lerp(330, 960, m); y = lerp(560, 540, m); }
-    z *= 1 + 0.02 * Math.exp(-Math.max(0, t - DROP) * 5) * (t > DROP ? 1 : 0);
-    const pan = io5(p(t, T5 - 0.3, 0.7)); x += pan * DX;
-    if (t > FLY) {
-      const k = io(p(t, FLY + 0.02, 1.05)), a = posAt(distAt(t)); let cx = lerp(DX + 960, EX + 960, k), cy = lerp(540, EY + 540, k); const f = Math.sin(clamp((t - FLY) / 1.25) * Math.PI) * 0.72; cx = lerp(cx, a[0], f); cy = lerp(cy, a[1], f); x = cx; y = cy; z = 1 + 0.3 * f; r = -0.05 * Math.sin(k * Math.PI);
-    }
-    if (t > HEART && t < DAY + 0.6) { const k = smooth(p(t, HEART, 0.9)) * (1 - io(p(t, DAY - 0.1, 0.5))); z *= 1 + 0.045 * k; }
-    if (t > T9 - 0.2) y = lerp(EY + 540, HY + 540, io(p(t, OFF - 0.02, 0.56)));
-    if (t > T10) { const k = smooth(p(t, T10, 2.8)); z *= 1 + 0.018 * k; }
-    return { x, y, z, r };
+  // =====================================================================
+  // Less planning. More going.
+  // =====================================================================
+  function launch(g, t, bare) {
+    const hit = t - T.ram; if (hit < 0) { band(g, P.sky, -50, 1200); for (let i = 0; i < 9; i++) { const y = ((t * (2100 + (i % 3) * 700) + i * 640) % 2700) - 700; E.at(g, hash(i * 4 + 2) * 1900, y, 0, 1 + (i % 3) * 0.7, () => { g.fillStyle = i % 2 ? P.ice : P.white; g.fill(cloudP()); }); } } else waves(g, 960, 520, P.tomato, "#ff6a45", hit * 4, burstP(), 1.4);
+    if (hit > 0) for (let i = 0; i < 16; i++) { const x = hash(i * 3 + 1) * W, y = ((t * (2600 + hash(i) * 2400) + hash(i * 5) * 2600) % 2500) - 700; g.fillStyle = hit < 0 ? P.white : P.sun; g.fillRect(x, y, 9, 240 + hash(i) * 300); }
+    K.title(g, "Less planning.", 960, 400, 236, { align: "c", fill: P.cream, wk: "lp", warp: (u, v) => [0, 0.03 * Math.cos(u * 6.28), 1], fx: (i, n) => { if (hit < 0) return { dy: lerp(-700, 0, out5(p(t, T.launch + 0.06, 0.16))) }; const c = (i - 6.5) / 6.5; return { dx: c * 2600 * hit + (hash(i) - 0.5) * 500 * hit, dy: -(2100 - Math.abs(c) * 900) * hit + 3300 * hit * hit, r: (hash(i + 3) - 0.5) * 34 * hit }; } });
+    if (hit > 0 && hit < 0.3) K.star(g, 960, 420, 760 * out(hit / 0.16), 15, P.white, 0.2, 0.6, 16);
+    if (hit > 0.08) K.title(g, "More going.", 960, 560, 344, { align: "c", fill: P.sun, lw: 17, ex: [20, 28], wk: "mg", warp: (u, v) => [0, -0.1 * Math.sin(u * 3.14), 1 + 0.18 * Math.sin(u * 3.14)], fx: (i) => ({ ...slamIn(t, T.ram + 0.08 + i * 0.012, 0.13), dy: Math.sin(t * 15 + i * 0.8) * 9 * p(t, T.ram + 0.3, 0.1), fill: i > 4 ? P.sun : P.white }) });
+    if (bare) return; const y = hit < 0 ? lerp(1560, 1000, out(p(t, T.launch + 0.06, 0.26))) - 390 * in3(p(t, T.ram - 0.12, 0.12)) : lerp(610, 850, back(p(t, T.ram, 0.4), 1.4)) + in3(p(t, T.roof - 0.16, 0.16)) * 0; duo(g, 960, y + 40, hit < 0 ? 1.0 : 0.94, t, { b: hit > 0 ? 0.6 * Math.exp(-hit * 9) : -0.3, face: hit < 0 ? { mouth: "grit", ly: -0.9, lx: 0, brow: 0.9 } : { mouth: "grin", open: 1.1, blush: 1, lx: 0 }, cface: hit < 0 ? { mouth: 0.1, brow: 1, ly: -1 } : { happy: 1, mouth: 0.9 } });
+  }
+
+  // =====================================================================
+  // ACT III — Day 1 of actually going.
+  // =====================================================================
+  const SEAT = [1196, 962], NAP = [1610, 760], WZ = 440;
+  function roof(g, t) {
+    const k = io(p(t, T.roof - 0.08, 0.4)), oy = (1 - k) * 1240; // the photo rises to meet them
+    if (k < 1) { g.save(); g.translate(0, -k * 1240); launch(g, t, true); g.restore(); }
+    const z = 1 + 0.025 * smooth(p(t, T.roof, 3.6)); g.save(); g.translate(0, oy); g.save(); g.translate(960, 640); g.scale(z, z); g.translate(-960, -640); const im = img.img10; g.save(); if (k < 1) { g.beginPath(); g.moveTo(-60, 1300); g.lineTo(-60, -20); for (let i = 0; i <= 16; i++) g.lineTo(-60 + i * 128, i % 2 ? -54 : 0); g.lineTo(2000, 1300); g.closePath(); g.clip(); } g.drawImage(im, 0, -150, 1920, 1280); g.restore(); if (k < 1) { const e = []; for (let i = 0; i <= 16; i++) e.push([-60 + i * 128, i % 2 ? -54 : 0]); K.line(g, e, 16); }
+    const L = T.roof + 0.36, u = t - L, hand = u > 1.0 ? 1 : 0;
+    // friends drop in on the arc of the previous shot
+    const f = p(t, T.roof - 0.02, 0.38), sx = lerp(970, SEAT[0], f), sy = lerp(740 - oy, SEAT[1], in2(f)) - Math.sin(f * Math.PI) * 210;
+    const toDot = io(p(t, T.logo - 0.02, 0.5)), ix = 740 - K.tw("cırro", WZ) / 2 + WZ * (GLYPHS.c.w - 0.03 + GLYPHS["ı"].w / 2), iy = 470 - WZ * 0.486 - 98; const nx = lerp(970, NAP[0], f), ny = lerp(880 - oy, NAP[1], in2(f)) - Math.sin(f * Math.PI) * 300; const cX = lerp(nx, ix, toDot), cY = lerp(ny, iy, toDot) - Math.sin(toDot * Math.PI) * 170, cs = lerp(0.94, 0.7, f) * lerp(1, 0.55, toDot);
+    g.fillStyle = "rgba(27,16,38,.38)"; g.beginPath(); g.ellipse(SEAT[0] + 10, SEAT[1] + 4, 130 * f, 17 * f, 0, 0, 7); g.fill();
+    const sip = smooth(p(t, L + 0.95, 0.2)), toast = 70 * back(p(t, T.logo + 0.95, 0.3)) * (1 - smooth(p(t, T.logo + 1.55, 0.3))); const sh = spring(t, L + 0.42, 3, 0.34);
+    K.suitcase(g, { x: sx, y: sy, s: lerp(0.92, 1.05, f), t, dir: 1, sq: 1 - (u > 0 ? 0.34 * Math.exp(-u * 8) * Math.cos(u * 25) : -0.1) + Math.sin(t * 4) * 0.012, spin: f < 1 ? f * TAU : 0, face: u > 0.42 ? { shades: 1, mouth: "smile", blush: 1 } : { mouth: "grin", open: u > 0.05 ? 0.1 : 1.1, happy: 1, blush: 1 }, feet: u > 0.1 ? [[-46, 0, 0], [58, 0, 0]] : undefined, hands: [[-142, lerp(-250, -120, clamp(u * 3)), -18], [lerp(150, 128, sip), lerp(-300, -196, clamp(u * 3)) - toast - Math.sin(t * 5) * 5, 22]] });
+    if (u > 0.36 && sh < 0.98) K.star(g, sx + 10, sy - 300, 60, 4, P.white, t * 6, 0.3, 7);
+    // glass in his hand
+    if (u > 0.3) { const a = back(p(t, L + 0.3, 0.2)), hx = sx + lerp(150, 128, sip) * 1.05, hy = sy + (lerp(-300, -196, clamp(u * 3)) - toast - Math.sin(t * 5) * 5) * 1.05; g.save(); g.translate(hx + 8, hy - 16); g.rotate(0.1); g.scale(a, a); K.line(g, [[0, 26], [0, -20]], 9); K.ink(g, K.shape("glass", () => [[-42, -84], [42, -84], [30, -36], [0, -18], [-30, -36]], true, 1), P.tomato, 8, 0); K.line(g, [[14, -70], [44, -124]], 9); K.line(g, [[14, -70], [44, -124]], 4, P.sun); K.oval(g, -34, -88, 16, 16, P.sun, 6, 0); g.restore(); }
+    // wordmark
+    if (t > T.logo) { K.title(g, "cırro", 740, 470, WZ, { align: "c", fill: P.white, exCol: P.deep, lw: 17, ex: [22, 30], fx: (i) => ({ ...slamIn(t, T.logo + 0.02 + i * 0.05, 0.12) }) }); K.caption(g, ["cirro.travel"], 740 - 236, 540, 72, { k: back(p(t, T.logo + 0.62, 0.24)), fill: P.sun, r: -0.02 }); }
+    const nod = t > T.logo + 0.48 ? ring(t, T.logo + 0.48, 3, 5) * 0.24 : 0; K.cloud(g, { x: cX, y: cY + (toDot >= 1 ? -Math.abs(Math.sin((t - T.logo) * 4.2)) * 16 * p(t, T.logo + 0.9, 0.2) : Math.sin(t * 3) * 6), s: cs, t: t * 0.7, dir: toDot > 0 ? 1 : -1, sx: 1 + nod + (u > 0 && toDot === 0 ? 0.3 * Math.exp(-u * 8) * Math.cos(u * 25) : 0), sy: 1 - nod - (u > 0 && toDot === 0 ? 0.3 * Math.exp(-u * 8) * Math.cos(u * 25) : 0), face: { happy: 1, mouth: toDot > 0 ? 0.7 : 0.05 } });
+    g.restore(); g.restore();
+    K.caption(g, ["Day 1 of", "actually going."], 96, 84, 64, { k: back(p(t, L + 0.12, 0.22)) * (1 - in3(p(t, T.logo - 0.1, 0.14))), r: -0.018 });
   }
 
   function scene(g, t) {
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = night; g.fillRect(0, 0, W, H);
-    const c = cam(t); g.translate(W / 2, H / 2); g.scale(c.z, c.z); g.rotate(c.r); g.translate(-c.x, -c.y); g.textBaseline = "alphabetic";
-    if (t < T2 + 0.3) { if (t > T2) { g.save(); s2(g, t); g.restore(); } s1(g, t); }
-    else if (t < FL + 0.32) { s2(g, t); if (t > S0) s3(g, t); }
-    if (t >= FL + 0.32 && t < T5 + 0.5) s3(g, t);
-    if (t > T5 - 0.35 && t < FLY + 1) s5(g, t);
-    if (t > T6 - 0.1 && t < DAY + 1) s6(g, t);
-    s7(g, t); if (t > DAY && t < DAY + 0.6) s6hero(g, t); s8(g, t); s9(g, t);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.textBaseline = "alphabetic"; g.fillStyle = P.ink; g.fillRect(0, 0, W, H);
+    if (t < T.fall + 0.36) { act1(g, t); const w = p(t, T.fall + 0.2, 0.16); if (w > 0) { g.save(); g.beginPath(); const y = 1100 - w * 1180; g.moveTo(-10, 1200); g.lineTo(-10, y); for (let i = 0; i <= 14; i++) g.lineTo(i * 140, y + (i % 2 ? 70 : 0)); g.lineTo(1960, 1200); g.fillStyle = P.ink; g.fill(); g.restore(); } }
+    else if (t < T.catch) fall(g, t);
+    else if (t < T.vibe + 0.36) { meet(g, t); if (t > T.vibe - 0.08) vibe(g, t, false); }
+    else if (t < T.boom) vibe(g, t, false);
+    else if (t < T.launch + 0.1) page(g, t);
+    else if (t < T.roof - 0.08) launch(g, t);
+    else roof(g, t);
   }
-  const s6hero = (g, t) => s6(g, t, true);
 
-  // ---------- shutter + print wear ----------
-  let off, og, wear;
-  const makeWear = () => { wear = []; for (let k = 0; k < 4; k++) { const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = night; for (let i = 0; i < 2600; i++) { const s = 0.8 + hash(i * 1.7 + k * 91) * 1.9; g.globalAlpha = 0.1 + hash(i * 3.1 + k) * 0.22; g.fillRect(hash(i * 5.3 + k * 17) * W, hash(i * 8.9 + k * 31) * H, s, s * (0.6 + hash(i) * 1.4)); } wear.push(c); } };
+  // ---------- shutter ----------
+  let off, og;
+  { const g = GLYPHS["i"], low = g.c.reduce((a, b) => (Math.max(...a.map((q) => q[1])) > Math.max(...b.map((q) => q[1])) ? a : b)); GLYPHS["ı"] = { w: g.w, c: [low] }; }
   window.FILM = {
-    duration: END,
-    async load(base) { const ids = [...new Set(st.map((q) => q[0]).concat(["thumb_d2", "thumb_d3"]))]; await Promise.all(ids.map(async (id) => { const i = new Image(); i.src = `${base}${id}.webp`; await i.decode(); const s = Math.min(1, 760 / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = i.width * s; c.height = i.height * s; const q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(i, 0, 0, c.width, c.height); img[id] = c; })); makeWear(); },
+    duration: T.END,
+    async load(base) { await Promise.all(Object.keys(dims).map(async (id) => { const i = new Image(); i.src = `${base}${id}.webp`; await i.decode(); const s = id === "img10" ? 1.25 : 1160 / Math.max(i.width, i.height), c = document.createElement("canvas"); c.width = i.width * s; c.height = i.height * s; const q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(i, 0, 0, c.width, c.height); img[id] = c; })); },
     draw(g, t, samples) {
-      t = clamp(t, 0, END - 1e-4);
-      if (samples <= 1) scene(g, t);
-      else {
-        if (!off) { off = document.createElement("canvas"); off.width = W; off.height = H; og = off.getContext("2d", { alpha: false }); og.imageSmoothingQuality = "high"; }
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        for (let i = 0; i < samples; i++) { scene(og, Math.max(0, t + ((i / samples - 0.5) * 0.6) / 60)); g.globalAlpha = 1 / (i + 1); g.drawImage(off, 0, 0); }
-        g.globalAlpha = 1;
-      }
-      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(wear[Math.floor(t * 8) % 4], 0, 0);
+      t = clamp(t, 0, T.END - 1e-4); K.bf = Math.floor(t * 9) % 3;
+      if (samples <= 1) return scene(g, t);
+      if (!off) { off = document.createElement("canvas"); off.width = W; off.height = H; og = off.getContext("2d", { alpha: false }); og.imageSmoothingQuality = "high"; }
+      g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < samples; i++) { scene(og, clamp(t + ((i / samples - 0.5) * 0.45) / 60, 0, T.END - 1e-4)); g.globalAlpha = 1 / (i + 1); g.drawImage(off, 0, 0); } g.globalAlpha = 1;
     },
-    marks: { T2, FL, T3, T4, A2, DROP, A3, T5, TY, FOLD, FLY, HEART, T7, T8, TAP, OFF, LAND, RUN, OUT, T10, END, slap: () => slap(), all: () => ({ tabs: tabs.map((q) => tabT(q.k)), ...crosses(), slap: slap(), end: ceT(), typ: [TY, CPS, prompt.length] }) },
+    marks: { ...T, hops, app: appsI.map((_, i) => appT(i)), eats: wishes.map((_, i) => wishT(i) + WD - 0.08), says: wishes.map((_, i) => wishT(i)), way: way.map((w) => [w[0], w[3]]) },
   };
 })();

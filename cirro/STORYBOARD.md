@@ -1,45 +1,41 @@
 ---
 format: 1920x1080
 fps: 60
-duration: 25.3s
-tempo: 128 BPM (1 doba = 0,469 s)
+duration: 27.9s
+tempo: 160 BPM (1 doba = 0,375 s)
 message: "Trips that plan themselves."
-version: v5 — „One line“ (úplný redizajn, v1–v4 sú v git histórii)
+version: v6 — „Day 214“ (nový príbeh aj štýl, v1–v5 sú v git histórii)
 ---
 
-# CIRRO — v5 „One line“
+# CIRRO — v6 „Day 214“
 
-## Myšlienka
-**Jedna čiara, ktorá sa od prvej po poslednú sekundu nepretrhne.** Je to obrys tabov, šnúra na bielizeň, nula, písmeno „o“, stopa lietadla, trasa výletu, koľajnica aj podpis. Všetko ostatné je vystrihnuté z papiera.
+## Príbeh (hlava a päta)
+Žltý kufor 214 dní čaká na „mali by sme niekam ísť“. Plánovanie ho doslova prenasleduje, až spadne do ničoty. Chytí ho obláčik Cirro, vypočuje si, čo chce, a utečú spolu do Lisabonu. **Prvý titulok:** „Day 214 of “we should go somewhere.”“ **Posledný titulok na tom istom mieste:** „Day 1 of actually going.“
 
 ## Pravidlá vzhľadu
-- **Iba ploché farby.** Žiadne gradienty, žiara, rozmazané tiene, sklo ani zaoblené UI karty.
-- **Strihané nožnicami:** nadpisy sú obrysy Space Grotesk Bold s jemne nerovnými fazetami, rovnako ilustrácie a papiere.
-- **Jediný font:** Space Grotesk. **Ikony:** vlastné papierové ilustrácie, žiadna sada ikon.
-- **Farby:** noc `#070d1c` · papier `#0f1c38`, `#1c3466` · modrá `#3f7fd9` · obloha `#8ec5ff` · ľad `#cfe8ff` · mráz `#f3f9ff`. Teplé tóny nesú len fotky.
-- **Kompozícia:** zarovnanie na ľavý okraj, plagátové mierky, nič automaticky na stred.
-- **Pohyb:** pružiny, zotrvačnosť, slučka lana podľa rovnice elastiky, skutočný shutter motion blur (5–14 vzoriek na snímku pri exporte).
+- Ručne tušovaný komiks: čierna linka, ktorá jemne „žije“ (9 kresieb za sekundu), výplne mierne mimo linky ako pri tlači.
+- Ploché farby: tuš `#1b1026`, krém `#fff1d6`, paradajka `#ff4b2e`, slnko `#ffc312`, obloha `#7ccbff`, kobalt `#2f6bff`, noc `#2a1d5c`, ružová `#ff9fc0`, mäta `#28c7a0`. Bez gradientov.
+- Farba rozpráva: fialová izba → červená panika → čierny pád → modrá záchrana → žltá radosť → skutočné fotky.
+- Jediný font Space Grotesk, nadpisy z jeho obrysov, zdeformované a vytiahnuté do hĺbky.
+- Fotky nie sú ilustrácia, ale kulisa: kufor sa ich dotýka.
 
-## Beaty
-| # | Čas | Obraz | Prechod von |
-|---|---|---|---|
-| 01 | 0,0–2,1 | Čiara obkresľuje taby, pribúdajú čoraz rýchlejšie, kamera cúva: **37 tabs open.** | taby sa zložia, čiara vyletí hore a prepíše nadpis |
-| 02 | 2,1–3,5 | Šnúra na bielizeň, na štipcoch visí **12 apps.** | šnúra sa napne a vystrelí ich von |
-| 03 | 3,5–4,7 | Čiara dopadne, slučka je nula: **0 plan.** | slučka prejde slovom |
-| 04 | 4,7–5,6 | Pred slučkou „plan.“, za ňou vstáva **Meet** | slučka sa vráti a ťahá za sebou ľadový papier (drop) |
-| 05 | 5,6–7,7 | **cirro** — slučka zastane ako „o“, bodka nad i je oblak | kamera ide po čiare |
-| 06 | 7,7–10,3 | **Describe the vibe.** tesne nad papierovým pásikom, slová vyhadzujú ilustrácie, múzeum vypadne | pásik sa zloží na šípku z papiera |
-| 07 | 10,3–14,1 | Šípka obletí hárok a lepí známky: **It finds the spots.** | známky odfúkne, hlavná letí do itinerára |
-| 08 | 14,1–17,6 | Skladačka **Day by day.**, čiara je trasa cez sklady | zloží sa a otočí na lístok |
-| 09 | 17,6–19,4 | **One tap.** Ruka ťukne, lístok dostane „Booked“ | vyrazený krúžok vypadne |
-| 10 | 19,4–22,5 | Krúžok sa odrazí a ostane ako mesiac. Električka 28 rozhádže **Less planning.** a privezie **More going.** | električka odtiahne nápis |
-| 11 | 22,5–25,3 | Slučka dobehne: **cirro** · cirro.travel | hold |
-
-## Fotky
-Všetkých 15 je použitých: 13 známok (img01–12, thumb_d1) a skladačka (img03, thumb_d2, thumb_d3). Fotky na šírku sú na známkach na šírku, bez veľkého orezu.
+## Scény
+| Čas | Dej |
+|---|---|
+| 0,0–1,6 | Izba, pavučina na rúčke. Na podlahe zabzučí mobil a vyskáču z neho taby. |
+| 1,6–3,7 | Kufor prerazí dvere. Horda **37 tabs**, prekážka „Accept cookies?“. |
+| 3,7–5,6 | Z neba padá **12 apps**, skáče po nich. |
+| 5,6–7,3 | Vybehne za okraj útesu, pozrie dole, pozrie na nás, zdvihne tabuľku **0 plan.** |
+| 7,3–8,2 | Pád. |
+| 8,2–10,5 | **Meet Cirro.** Trips that plan themselves. |
+| 10,5–13,3 | **Describe the vibe.** Kufor kričí celým vekom, Cirro slová zje. |
+| 13,3–21,6 | Kamera odstúpi: sme na komiksovej strane. **It finds the spots. Day 1, Day 2, Day 3.** 14 fotiek ako panely: beží po streche električky, po vode pri Beléme, surfuje, pália ho sardinky, skáče po kupole, sedle bicykla a pastéis. |
+| 21,6–23,1 | **One tap.** Horda ho dobieha, bomba na tlačidlo, taby prasknú. **Booked!** |
+| 23,1–24,4 | Prerazí nápis **Less planning.** → **More going.** |
+| 24,4–27,9 | Skutočná strecha v Lisabone, okuliare, drink. „Day 1 of actually going.“ Cirro si sadne na logo ako bodka nad i. **cirro.travel** |
 
 ## Súbory
-- `src/film.js` scény a kamera · `src/engine.js` strihanie tvarov, lano, pružiny · `src/illos.js` ilustrácie · `src/glyphs.js` obrysy písma (`tools/extract_glyphs.py`)
-- `tools/make_audio.py` hudba (`cirro_v5_music.wav`, brnkané struny) a zvuky v samostatnej stope (`cirro_v5_sfx.wav`). Časy berie zo `src/marks.json`.
+- `src/film.js` dej, kamera, časovanie · `src/toon.js` linka, postavy, nápisy · `src/illos.js` ikonky na appkách · `src/engine.js` pomocné funkcie
+- `tools/make_audio.py` surf-rock (`cirro_v6_music.wav`) a zvuky (`cirro_v6_sfx.wav`), časy zo `src/marks.json`
 - `node tools/peek.mjs out.jpg 4 1.9,5.2,…` rýchly kontaktný hárok
-- Render: `npx hyperframes@0.9.13 render -o renders/cirro_v5.mp4 --quality delivery`
+- Render: `npx hyperframes@0.9.13 render -o renders/cirro_v6.mp4 --quality delivery`
