@@ -133,8 +133,8 @@
   // Cirro + rider as one unit
   function duo(g, x, y, s, t, o = {}) {
     const b = o.b || 0; // compression 0..1
-    if (!o.solo) K.suitcase(g, { x: x + (o.rx || 10) * s * (o.dir || 1), y: y - (118 - b * 70) * s + (o.ry || 0), s: s * 0.92, dir: o.dir || 1, sq: 1 - b * 0.22, t, face: o.face || { mouth: "grin", lx: 0.7 }, ...(o.pose || { feet: [[-34, 12, 0], [60, 8, -0.3]], hands: [[-150, -300 + Math.sin(t * 14) * 20], [150, -320 + Math.cos(t * 14) * 20]] }) });
-    K.cloud(g, { x, y, s, t, dir: o.dir || 1, r: o.r || 0, sx: 1 + b * 0.26, sy: 1 - b * 0.34, speed: o.speed, face: o.cface || { mouth: 0.7 } });
+    if (!o.solo) K.suitcase(g, { x: x + (o.rx || 10) * s * (o.dir || 1), y: y - (118 - b * 70) * s + (o.ry || 0), s: o.ss || s * 0.92, dir: o.dir || 1, sq: 1 - b * 0.22, t, face: o.face || { mouth: "grin", lx: 0.7 }, ...(o.pose || { feet: [[-34, 12, 0], [60, 8, -0.3]], hands: [[-150, -300 + Math.sin(t * 14) * 20], [150, -320 + Math.cos(t * 14) * 20]] }) });
+    K.cloud(g, { x: x + (o.cdx || 0), y: y + (o.cdy || 0), s, t, dir: o.dir || 1, r: o.r || 0, sx: 1 + b * 0.26, sy: 1 - b * 0.34, speed: o.speed, face: o.cface || { mouth: 0.7 } });
   }
 
   const swapX = (t) => lerp(1540, 430, io(p(t, T.vibe - 0.08, 0.46)));
@@ -220,7 +220,10 @@
     // ---- hero on the page ----
     const h = at(Math.min(t, T.slam)), s = lerp(1.0, 0.74, p(t, T.boom, 0.7)) * (t > T.slam - 0.5 ? lerp(1, 1.36, io(p(t, T.slam - 0.45, 0.4))) : 1); const wNow = way.reduce((m, w) => (w[0] <= t ? w[0] : m), 0), imp = Math.exp(-(t - wNow) * 16) * (h.mode === "run" || h.mode === "water" || h.mode === "surf" ? 0.5 : 1);
     let o = { x: h.x, y: h.y, s, dir: h.dir, t, sq: 1 - 0.32 * imp + (["hop", "spin", "hot", "dive"].includes(h.mode) ? 0.1 * Math.sin(h.k * Math.PI) : 0), face: { lx: 0.8, mouth: "grin", open: 1.05 } };
-    const cl = at(clamp(t - 0.2, T.boom, T.slam)), ride = h.mode === "ride" || h.mode === "fly"; let cp = { x: cl.x - cl.dir * 210, y: cl.y - 330 + Math.sin(t * 9) * 16 };
+    const cl = at(clamp(t - 0.2, T.boom, T.slam)), ride = h.mode === "ride" || h.mode === "fly"; let cp = { x: cl.x - cl.dir * 210, y: cl.y - 330 + Math.sin(t * 9) * 16 }, cz = 0.5;
+    // he peels away from under the rider, and swoops back in, instead of jumping
+    [14.0, 20.0].forEach((a) => { if (t >= a && t < a + 0.34) { const k = io(p(t, a, 0.34)), w = way.find((q) => q[0] === a)[1]; cp = { x: lerp(w[0], cp.x, k), y: lerp(w[1] + 80, cp.y, k) + Math.sin(k * Math.PI) * 60 }; cz = lerp(0.66, 0.5, k); } });
+    const J = 19.28, jk = t >= J && t < J + 0.2 ? 1 - io(p(t, J, 0.2)) : 0;
     if (h.mode === "run") Object.assign(o, K.run(t * 28)); else if (h.mode === "water") { Object.assign(o, K.run(t * 34, 1.1)); o.face.mouth = "grit"; for (let i = 0; i < 6; i++) { const a = Math.floor(t * 16) / 16 - i * 0.0625, q = at(a); if (q.mode === "water") { const k = clamp((t - a) / 0.42); K.puff(g, q.x + 60, q.y - 26 * Math.sin(k * 3), 110, k, P.ice); K.line(g, [[q.x - 40 - k * 60, q.y + 14], [q.x + 60 + k * 90, q.y + 14]], 7, P.white); } } }
     else if (h.mode === "surf") { Object.assign(o, { feet: [[-86, 0, 0.1], [90, 0, 0.1]], hands: [[-190, -180, 20], [190, -240, -20]], r: -0.26 }); o.face = { shades: 1, mouth: "grin" }; g.save(); g.translate(h.x, h.y + 4); g.rotate(-0.42); K.ink(g, K.shape("board", () => [[-190, -6], [-120, -24], [120, -24], [196, -40], [150, 6], [-140, 12]], true, 1.5), P.tomato, 11, 3); K.line(g, [[-130, -7], [140, -10]], 7, P.cream); g.restore(); [0, 1, 2].forEach((i) => K.puff(g, h.x + 150 + i * 60, h.y - 40, 120, (t * 5 + i * 0.33) % 1, P.white)); }
     else if (h.mode === "hot") { Object.assign(o, K.leap(h.k)); o.face = { mouth: "scream", open: 1.2, pupil: 9, ly: 0.9, brow: -1 }; }
@@ -230,8 +233,8 @@
     else if (h.mode === "bomb") { const u = smooth(p(t, h.t0, 0.3)); Object.assign(o, h.k < 0.5 ? K.leap(h.k * 2) : { feet: [[-30, -40, -0.3], [60, -40, -0.3]], hands: [[-150, -330], [150, -340]] }); o.spin = u * TAU; o.face = { mouth: h.k > 0.5 ? "grit" : "grin", lx: 0.4, ly: 0.9, brow: 0.8 }; o.sq = 1 + 0.16 * h.k; }
     else if (h.mode === "hop") Object.assign(o, K.leap(h.k));
     if (t < T.slam) {
-      if (ride) { const cs = t < 14.1 ? lerp(1.2, 0.66, p(t, T.boom, 0.7)) : 0.66; const off = h.mode === "fly" && t < 14.1 ? p(t, 13.78, 0.2) : t > 19.6 && t < 20.05 ? p(t, 19.86, 0.14) : 0; const tilt = t < 14 ? -0.35 + h.k * 0.75 : 0; g.save(); g.translate(h.x, h.y); g.rotate(tilt * (1 - off)); duo(g, 0, lerp(80, -140, off * 0), cs, t, { dir: 1, speed: 1.3, face: { mouth: "grin", lx: 0.8, open: 1.1 }, cface: { mouth: 0.8, lx: 0.6 }, r: 0 }); g.restore(); }
-      else { K.cloud(g, { x: cp.x, y: cp.y, s: 0.5 * lerp(0.8, 1, p(h.k, 0, 0.3)), t, dir: cl.dir, speed: 0.6, face: h.mode === "hot" ? { mouth: 0.9 } : { happy: Math.sin(t * 3) > 0, mouth: 0.5 } }); K.suitcase(g, o); }
+      if (ride) { const cs = t < 14.1 ? lerp(1.2, 0.66, p(t, T.boom, 0.7)) : 0.66; const off = h.mode === "fly" && t < 14.1 ? p(t, 13.78, 0.2) : t > 19.6 && t < 20.05 ? p(t, 19.86, 0.14) : 0; const tilt = t < 14 ? -0.35 + h.k * 0.75 : 0; g.save(); g.translate(h.x, h.y); g.rotate(tilt * (1 - off)); duo(g, 0, 80, jk ? lerp(cs, 0.5, jk) : cs, t, { ss: s, cdx: jk * (cp.x - h.x), cdy: jk * (cp.y - h.y - 80), dir: 1, speed: 1.3, face: { mouth: "grin", lx: 0.8, open: 1.1 }, cface: { mouth: 0.8, lx: 0.6 }, r: 0 }); g.restore(); }
+      else { K.cloud(g, { x: cp.x, y: cp.y, s: cz, t, dir: cl.dir, speed: 0.6, face: h.mode === "hot" ? { mouth: 0.9 } : { happy: Math.sin(t * 3) > 0, mouth: 0.5 } }); K.suitcase(g, o); }
       if (imp > 0.05 && !ride && t > 14) { const w = way.find((q) => q[0] === wNow); if (w) K.puff(g, w[1][0], w[1][1] - 8, 96, clamp((t - wNow) / 0.3), wNow > 18.6 && wNow < 19.5 ? P.sun : P.cream); }
     } else if (t < T.launch + 0.2) { const u = t - T.slam, off = in2(p(t, T.launch - 0.04, 0.2)); const press = btnPress(t); K.suitcase(g, { ...o, x: BX + 1180, y: BY + 706 + press - off * 1500, sq: 1 - 0.4 * Math.exp(-u * 8) * Math.cos(u * 26) - 0.25 * p(t, T.launch - 0.2, 0.16) + off * 0.5, spin: 0, s: 1.006, dir: -1, feet: undefined, hands: [[-150, -330 + Math.sin(t * 20) * 30], [150, -330 - Math.sin(t * 20) * 30]], face: { mouth: "grin", lx: 0.3, open: 1.1, blush: 1 } }); K.cloud(g, { x: BX + 1640, y: BY + 640 - off * 1700 + Math.sin(t * 6) * 10, s: 0.95, t, dir: -1, face: { happy: 1, mouth: 0.7 } }); }
     g.restore();
