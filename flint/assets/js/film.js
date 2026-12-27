@@ -64,8 +64,12 @@
     at(960 + z.dx, 540, z.r, z.k, z.k, () => at(-960, -540, 0, 1, 1, () => {
       if (prog <= 0) return text();
       const half = (up) => clipTo((g) => K.trace(up ? [[-900, -900], [2800, -900], [2800, 195], [-900, 889]] : [[-900, 889], [2800, 195], [2800, 2000], [-900, 2000]]), text);
-      [1, -1].forEach((d) => { const y = go * go * 9500 * -d; if (Math.abs(y) < 1500) at(1920, 360 + y, d * (th + go * .5), 1, 1, () => at(-1920, -360, 0, 1, 1, () => half(d > 0))); });
-      if (px < 1900) clipTo((g) => { const x = Math.max(px + 260, -60), l = (q) => 720 - q * .1875; K.trace([[x, l(x) - 60], [1980, l(1980) - 60], [1980, l(1980) + 60], [x, l(x) + 60]]); }, text); // paper ahead of the blades is still whole
+      // the sheet opens behind the blades and is still whole in front of them
+      const pv = clamp(px + 170, 0, 1920), pvy = 720 - pv * .1875;
+      const halves = () => [1, -1].forEach((d) => { const y = go * go * 9500 * -d; if (Math.abs(y) < 1500) at(pv, pvy + y, d * (th + go * .5), 1, 1, () => at(-pv, -pvy, 0, 1, 1, () => half(d > 0))); });
+      if (pv >= 1920) return halves();
+      clipTo((g) => K.trace([[pv - 1, -900], [2800, -900], [2800, 2000], [pv - 1, 2000]]), text);
+      clipTo((g) => K.trace([[-900, -900], [pv, -900], [pv, 2000], [-900, 2000]]), halves);
     }));    if (t > b(9) && px < 2650) { const ph = ((t - b(9.05)) / b(.35)) * Math.PI; scissors(px, 720 - px * .1875, CA, 1.12, .06 + .3 * Math.pow(Math.sin(ph) * .5 + .5, 1.4)); }
   }
 
@@ -201,14 +205,14 @@
     word("REFRAMES ITSELF", 60, 896, 1800, 128, { seed: 74, gap: 8, knife: .1, hs: (i) => sp(t, b(34) + i * .02, 2.4, 7) * Math.max(0, 1 - ez(t, b(36.15) + i * .012, .18, "back")) });
     // caption slabs
     [["CAPTIONS", 960, 752, 150, BONE, INK, -.045], ["THAT", 540, 905, 150, OX, BONE, .04], ["POP!", 1150, 915, 210, RED, BONE, -.03]].forEach(([s, x, y, sh, bg, fg, r], i) => {
-      const t0 = hit[i]; if (t < t0 - .09) return; const p = ez(t, t0 - .09, .09, "in2"), k = mix(2.5, 1, p) * (1 - .22 * ring(t, t0, 3.2, 8)), go = Math.max(0, t - b(33.62) - i * .05), tw = textW(s, sh, .07);
+      const t0 = hit[i]; if (t < t0 - .1) return; const k = sp(t, t0 - .1, 2.7, 8.5), go = Math.max(0, t - b(33.62) - i * .05), tw = textW(s, sh, .07);
       at(x + (i - 1) * 900 * go, y + 6500 * go * go - 300 * go, r + ring(t, t0, 2.6, 6) * .1 + go * (i - 1) * 2, k, k, () => { quad(-tw / 2 - 48, -sh / 2 - 40, tw + 96, sh + 80, INK, 9, i + 5); quad(-tw / 2 - 34, -sh / 2 - 26, tw + 68, sh + 52, bg, 9, i + 2); word(s, -tw / 2, -sh / 2, tw, sh, { seed: 80 + i, gap: sh * .07, color: fg, weight: (j) => 1 + .5 * ring(t, t0 + j * .03, 2.4, 6) }); });
     });
   }
 
   // ── 6 · FIRE REELS OUT ─────────────────────────────────────────────────
   function s6(t) {
-    if (t < b(37) || t > b(41.05)) return;
+    if (t < b(37) || FT >= b(41)) return;
     const mv = sp(t, b(37.05), 1.8, 6.5), go = ez(t, b(40.35), b(.65), "in3"), beat = (k) => Math.abs(Math.sin(((t - b(38)) / B) * Math.PI + k));
     const wall = ez(t, b(37.9), b(1)) * (1 - ez(t, b(40.2), b(.6), "in3"));
     if (wall > 0) flames(H + 230 - 290 * wall, t, OX, 9, 290, 3);
@@ -231,7 +235,7 @@
 
   // ── 7 · 12 REELS BEFORE LUNCH ──────────────────────────────────────────
   function s7(t) {
-    if (t < b(40.95) || t > b(46)) return;
+    if (FT < b(41) || t > b(46)) return;
     const n = Math.min(12, Math.floor(clamp((FT - b(41)) / b(1.5)) * 12 + .001)), tickT = b(41) + (n / 12) * b(1.5), shr = sp(t, b(43), 2, 7), hh = mix(960, 640, shr), zw = 700 + 190 * ring(t, b(42.5), 1.6, 4.5);
     word(String(n), 60, 60, zw, hh, { seed: 100 + n, color: RED, hs: () => 1 - (n < 12 ? .1 * Math.exp(-(t - tickT) * 30) : squash(t, b(42.5), .2, 2.6, 6)) });
     word("REELS", 100 + zw, 60, 1760 - zw, hh, { seed: 6, gap: 26, weight: (i) => 1 + .35 * ring(t, b(41) + i * .05, 1.9, 5) + .5 * ring(t, b(42.55) + i * .05, 1.9, 4.5) });
