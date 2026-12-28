@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>WILT — promo</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #cdbbf7; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #cdbbf7; }
+      .clip { position: absolute; inset: 0; }
+      #film { display: block; width: 1080px; height: 1920px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="25" data-fps="60" data-width="1080" data-height="1920">
+      <canvas id="film" class="clip" width="1080" height="1920" data-start="0" data-duration="25" data-track-index="0"></canvas>
+      <audio id="music" src="assets/audio/music.wav" data-start="0" data-duration="25" data-track-index="2" data-volume="1"></audio>
+      <audio id="sfx" src="assets/audio/sfx.wav" data-start="0" data-duration="25" data-track-index="3" data-volume="1"></audio>
+    </div>
+
+    <script>
+      /* PICTURES — put a file into assets/images/ and write its path here, e.g.
+         "PLANT-1": "", "PLANT-2": "", "PLANT-3": "", "PLANT-4": "", "PLANT-5": "", "PLANT-6": "",
+      };
+      /* Shutter samples per frame. 10 = final render. Set to 1 for a light, fluid preview, then back to 10. */
+      window.MOTION_BLUR = 10;
+    </script>
+    <script src="assets/js/kit.js"></script>
+    <script src="assets/js/film.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const ctx = document.getElementById("film").getContext("2d");
+      WILT.load().then(() => {
+        // The timeline drives one number; the frame is painted in the microtask right after a seek.
+        // (HyperFrames sweeps the whole timeline in one go while probing audio: that costs one paint, not 1500.)
+        let pending = false, shown = -1;
+        const paint = () => { pending = false; if (head._t !== shown) WILT.draw(ctx, (shown = head._t), window.MOTION_BLUR); };
+        const head = { _t: 0, get t() { return this._t; }, set t(v) { this._t = v; if (!pending) { pending = true; queueMicrotask(paint); } } };
+        paint();
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo(head, { t: 0 }, { t: 25, duration: 25, ease: "none" }, 0);
+        window.__timelines["main"] = tl;
+      });
+    </script>
+  </body>
+</html>
