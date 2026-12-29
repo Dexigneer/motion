@@ -117,7 +117,7 @@
     // the field
     const bk = back(p(t, T.vibe + 0.42, 0.5), 1); if (bk > 0) {
       g.fillStyle = C.ice; g.fillRect(BAR.x, BAR.y, BAR.w * bk, BAR.h); const n = Math.floor(clamp((t - T.type) * CPS, 0, PR.length)); g.save(); g.beginPath(); g.rect(BAR.x, BAR.y, BAR.w * bk - 130, BAR.h); g.clip(); g.font = FONT(50, 500); g.fillStyle = C.navy; const s = PR.slice(0, n); g.fillText(s, BAR.x + 38, BAR.y + 79); const cw = g.measureText(s).width; if (n < PR.length || (t * 2.4) % 1 < 0.55) { g.fillStyle = C.amber; g.fillRect(BAR.x + 44 + cw, BAR.y + 32, 6, 60); }
-      const xk = io(p(t, kt(40) + 0.02, 0.24)); if (xk > 0) { const a = g.measureText("5 days in Lisbon. Food, sun, ").width, e = g.measureText("5 days in Lisbon. Food, sun, no museums").width; g.fillStyle = C.navy; g.fillRect(BAR.x + 34 + a, BAR.y + 60, (e - a + 8) * xk, 6); } g.restore();
+      const xk = io(p(t, kt(40) + 0.02, 0.24)); if (xk > 0) { const a = g.measureText("5 days in Lisbon. Food, sun, no ").width, e = g.measureText("5 days in Lisbon. Food, sun, no museums").width; g.fillStyle = C.navy; g.fillRect(BAR.x + 34 + a, BAR.y + 60, (e - a + 8) * xk, 6); } g.restore();
       const pr = t > T.send ? 1 - 0.16 * Math.exp(-(t - T.send) * 12) : 1, sk2 = back(p(t, T.vibe + 0.7, 0.35)); if (sk2 > 0) { g.save(); g.translate(...SB); g.scale(sk2 * pr, sk2 * pr); g.fillStyle = C.amber; g.beginPath(); g.arc(0, 0, 44, 0, 7); g.fill(); g.strokeStyle = C.navy; g.lineWidth = 6; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(-15, 0); g.lineTo(16, 0); g.moveTo(3, -14); g.lineTo(17, 0); g.lineTo(3, 14); g.stroke(); g.restore(); }
     }
     g.restore();
@@ -188,7 +188,7 @@
     const o = in3(p(t, T.less - 0.26, 0.3)); g.save(); g.translate(0, -o * 1200);
     type(g, "One tap.", 48, 296, 204, { t, in: T0 + 0.18, st: 0.022 }); small(g, "5 days for two", 54, 392, 54, C.powder, { t, in: T0 + 0.5 });
     const n = Math.round(1284 * out5(p(t, T0 + 0.45, 0.8))), ns = "€" + (n > 999 ? "1 " + String(n - 1000).padStart(3, "0") : n); if (t > T0 + 0.45) type(g, ns, 390, 726, 128, { color: C.ice }); small(g, "€312 saved", 396, 802, 50, C.powder, { t, in: T0 + 0.72 });
-    const booked = t > T.click, bk = spring(t, T0 + 0.35, 2.2, 0.5), pr = booked ? 1 - 0.14 * Math.exp(-(t - T.click) * 10) * Math.cos((t - T.click) * 22) : 1 - 0.0; if (bk > 0) { if (booked) [0, 0.12].forEach((d) => { const r = p(t, T.click + d, 0.8); if (r > 0 && r < 1) { g.strokeStyle = C.amber; g.lineWidth = 10 * (1 - r); g.beginPath(); g.arc(BT[0], BT[1], BT[2] * (1 + out(r) * 1.5), 0, 7); g.stroke(); } }); g.save(); g.translate(BT[0], BT[1]); g.scale(bk * pr, bk * pr); g.fillStyle = C.amber; g.beginPath(); g.arc(0, 0, BT[2], 0, 7); g.fill(); g.restore(); g.save(); g.beginPath(); g.arc(BT[0], BT[1], BT[2], 0, 7); g.clip(); if (bk > 0.6) { type(g, "Book", BT[0], BT[1] + 23, 70, { t, align: "c", color: C.navy, in: T0 + 0.5, out: T.click + 0.02, d: 0.3 }); if (booked) { const c = io(p(t, T.click + 0.14, 0.28)); g.strokeStyle = C.navy; g.lineWidth = 15; g.lineCap = g.lineJoin = "round"; g.setLineDash([170 * c, 400]); g.beginPath(); g.moveTo(BT[0] - 46, BT[1] + 4); g.lineTo(BT[0] - 12, BT[1] + 38); g.lineTo(BT[0] + 50, BT[1] - 34); if (c > 0) g.stroke(); g.setLineDash([]); } } g.restore(); }
+    const booked = t > T.click, bk = spring(t, T0 + 0.35, 2.2, 0.5), pr = booked ? 1 - 0.14 * Math.exp(-(t - T.click) * 10) * Math.cos((t - T.click) * 22) : 1 - 0.0; if (bk > 0) { if (booked) [0, 0.12].forEach((d) => { const r = p(t, T.click + d, 0.8); if (r > 0 && r < 1) { g.strokeStyle = C.amber; g.lineWidth = 10 * (1 - r); g.beginPath(); g.arc(BT[0], BT[1], BT[2] * (1 + out(r) * 0.36), 0, 7); g.stroke(); } }); g.save(); g.translate(BT[0], BT[1]); g.scale(bk * pr, bk * pr); g.fillStyle = C.amber; g.beginPath(); g.arc(0, 0, BT[2], 0, 7); g.fill(); g.restore(); g.save(); g.beginPath(); g.arc(BT[0], BT[1], BT[2], 0, 7); g.clip(); if (bk > 0.6) { type(g, "Book", BT[0], BT[1] + 23, 70, { t, align: "c", color: C.navy, in: T0 + 0.5, out: T.click + 0.02, d: 0.3 }); if (booked) { const c = io(p(t, T.click + 0.14, 0.28)); g.strokeStyle = C.navy; g.lineWidth = 15; g.lineCap = g.lineJoin = "round"; g.setLineDash([170 * c, 400]); g.beginPath(); g.moveTo(BT[0] - 46, BT[1] + 4); g.lineTo(BT[0] - 12, BT[1] + 38); g.lineTo(BT[0] + 50, BT[1] - 34); if (c > 0) g.stroke(); g.setLineDash([]); } } g.restore(); }
     // cursor
     const ck = out5(p(t, T.click - 0.62, 0.5)), cd = Math.exp(-Math.pow((t - T.click) / 0.06, 2)); if (ck > 0) { g.save(); g.translate(lerp(900, BT[0] + 38, ck), lerp(1180, BT[1] + 46, ck)); g.scale(2.5 - cd * 0.4, 2.5 - cd * 0.4); g.fillStyle = C.ice; g.strokeStyle = C.night; g.lineWidth = 2.4; g.lineJoin = "round"; g.beginPath(); [[0, 0], [0, 27], [6.5, 21], [11, 31], [15.5, 29], [11, 19.500], [20, 19]].forEach((v, i) => (i ? g.lineTo : g.moveTo).apply(g, v)); g.closePath(); g.fill(); g.stroke(); g.restore(); }
     AR.forEach(([id, d, li, fx, fy, z], i) => {
@@ -226,7 +226,7 @@
     g.fillStyle = C.powder; g.fillRect(hero.x - 7, hero.y - 7, 164, RH + 14); g.save(); g.beginPath(); g.rect(hero.x, hero.y, 150, RH); g.clip(); const par = (1 - k) * 0; cover(g, img.img03, hero.x, hero.y, 150, RH, 0.5, 0.5, 1 + 0.02 * smooth(p(t, T.pull + 0.8, 3.4))); g.restore(); g.fillStyle = C.ice; g.fillRect(hero.x - 13, hero.y + RH + 6, 176, 8); g.restore();
     if (t < T.pull + 0.5) moreGoing(g, t);
     if (t > T.one) { type(g, "1 window", 92, 500, 214, { t, in: T.one, out: T.logo - 0.12, st: 0.02, color: (i) => (i < 1 ? C.amber : C.ice) }); type(g, "open.", 92, 706, 214, { t, in: T.one + 0.12, out: T.logo - 0.06, st: 0.02 }); }
-    if (t > T.logo) { type(g, "cirro", 78, 640, 452, { t, in: T.logo + 0.16, st: 0.05, d: 0.6 }); small(g, "Trips that plan themselves.", 98, 748, 57, C.powder, { t, in: T.logo + 0.62 }); small(g, "cirro.travel", 98, 836, 57, C.amber, { t, in: T.logo + 0.78, w: 600 }); }
+    if (t > T.logo) { type(g, "cirro", 78, 640, 452, { t, in: T.logo + 0.16, st: 0.05, d: 0.6 }); small(g, "Trips that plan themselves.", 98, 738, 57, C.powder, { t, in: T.logo + 0.62 }); small(g, "cirro.travel", 98, 818, 57, C.amber, { t, in: T.logo + 0.78, w: 600 }); }
   }
 
   function scene(g, t) {
@@ -243,7 +243,7 @@
 
   // ---------- shutter + fine grain ----------
   let acc, og, grain;
-  const mkGrain = () => { grain = [0, 1, 2, 3].map((k) => { const c = document.createElement("canvas"); c.width = 480; c.height = 270; const g = c.getContext("2d"), d = g.createImageData(480, 270); for (let i = 0; i < 480 * 270; i++) { const v = hash(i * 1.37 + k * 97.3); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v > 0.5 ? 255 : 0; d.data[i * 4 + 3] = Math.abs(v - 0.5) * 26; } g.putImageData(d, 0, 0); return c; }); };
+  const mkGrain = () => { grain = [0, 1, 2, 3].map((k) => { const c = document.createElement("canvas"); c.width = 960; c.height = 540; const g = c.getContext("2d"), d = g.createImageData(960, 540); for (let i = 0; i < 960 * 540; i++) { const v = hash(i * 1.37 + k * 97.3); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v > 0.5 ? 255 : 0; d.data[i * 4 + 3] = Math.abs(v - 0.5) * 11; } g.putImageData(d, 0, 0); return c; }); };
   window.FILM = {
     duration: T.END,
     async load(base) {
@@ -255,7 +255,7 @@
       t = clamp(t, 0, T.END - 1e-4); g.imageSmoothingQuality = "high";
       if (samples <= 1) scene(g, t);
       else { if (!acc) { acc = document.createElement("canvas"); acc.width = W; acc.height = H; og = acc.getContext("2d", { alpha: false }); og.imageSmoothingQuality = "high"; } g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < samples; i++) { scene(og, clamp(t + ((i / samples - 0.5) * 0.6) / 60, 0, T.END - 1e-4)); g.globalAlpha = 1 / (i + 1); g.drawImage(acc, 0, 0); } g.globalAlpha = 1; }
-      g.setTransform(1, 0, 0, 1, 0, 0); const k = Math.floor(t * 15); g.imageSmoothingEnabled = false; g.drawImage(grain[k % 4], 0, 0, W, H); g.imageSmoothingEnabled = true;
+      g.setTransform(1, 0, 0, 1, 0, 0); const k = Math.floor(t * 15); g.imageSmoothingEnabled = true; g.drawImage(grain[k % 4], 0, 0, W, H); g.imageSmoothingEnabled = true;
     },
     marks: { ...T, lit37: litAt.slice().sort((a, b) => a - b), closes: keep.map((_, i) => T.close + i * 0.045 + 0.18), keys: [16, 20, 21.5, 23, 24, 26].map(kt), typed: [T.type, CPS, PR.length], beats: L.map((_, i) => T.zoom + i * B) },
   };
